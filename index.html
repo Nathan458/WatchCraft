@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- viewport-fit=cover & user-scalable=no prevent watchOS WebKit rubber-banding and zoom -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WatchCraft 1:1</title>
+    <style>
+        /* Reset & strict watchOS WebKit touch optimizations */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background-color: #090b10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Inter", sans-serif;
+            color: #ffffff;
+        }
+
+        /* Strict 1:1 Square Viewport maximizing Apple Watch screen space */
+        #watch-viewport {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            width: min(100vw, 100vh);
+            height: min(100vw, 100vh);
+            background-color: #78a7ff;
+            overflow: hidden;
+            border-radius: 14px; /* Subtle match to watch bezel corners */
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.85);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Minimalist HUD Layer */
+        #hud {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: none;
+        }
+
+        /* Center Crosshair + Hold-to-Break Progress Ring */
+        #crosshair-wrap {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #crosshair {
+            width: 10px;
+            height: 10px;
+            position: relative;
+        }
+
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+        }
+
+        #crosshair::before {
+            top: 4px;
+            left: 0;
+            width: 10px;
+            height: 2px;
+        }
+
+        #crosshair::after {
+            top: 0;
+            left: 4px;
+            width: 2px;
+            height: 10px;
+        }
+
+        /* Break Progress Ring SVG */
+        #break-ring {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            transform: rotate(-90deg);
+            opacity: 0;
+            transition: opacity 0.1s;
+        }
+
+        #break-ring circle {
+            fill: none;
+            stroke: #ff5252;
+            stroke-width: 2.5;
+            stroke-dasharray: 63;
+            stroke-dashoffset: 63;
+        }
+
+        /* Corner Micro-Buttons (Thumb-friendly yet unobtrusive) */
+        .hud-btn {
+            pointer-events: auto;
+            position: absolute;
+            background: rgba(15, 20, 30, 0.58);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 11px;
+            cursor: pointer;
+            transition: transform 0.08s ease, background 0.15s ease;
+        }
+
+        .hud-btn:active {
+            transform: scale(0.92);
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Top-Left: Recalibrate Tilt Zero-Point */
+        #btn-calibrate {
+            top: 8px;
+            left: 8px;
+            padding: 6px 8px;
+            gap: 4px;
+        }
+
+        /* Top-Right: Cycle Active Block */
+        #btn-block {
+            top: 8px;
+            right: 8px;
+            padding: 5px 8px;
+            gap: 6px;
+        }
+
+        #block-swatch {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            image-rendering: pixelated;
+        }
+
+        /* Bottom-Right: Place Block Action */
+        #btn-place {
+            bottom: 10px;
+            right: 10px;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: rgba(34, 197, 94, 0.55);
+            border-color: rgba(134, 239, 172, 0.65);
+            font-size: 18px;
+        }
+
+        /* Bottom-Left: Tiny Tilt Joystick Visualizer & FPS */
+        #tilt-indicator {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(15, 20, 30, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #tilt-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 6px #38bdf8;
+            transform: translate(0px, 0px);
+        }
+
+        /* Top-Center: Fly Mode Badge */
+        #fly-badge {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(56, 189, 248, 0.85);
+            color: #090b10;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.5px;
+            display: none;
+            box-shadow: 0 2px 8px rgba(56, 189, 248, 0.4);
+        }
+
+        /* Subtle Vertical Altitude Slider (Visible only in Fly Mode) */
+        #fly-altitude-bar {
+            pointer-events: auto;
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .alt-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(15, 20, 30, 0.6);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #38bdf8;
+            font-weight: 800;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .alt-btn:active {
+            background: rgba(56, 189, 248, 0.35);
+        }
+
+        /* Toast Feedback Message */
+        #toast {
+            position: absolute;
+            bottom: 58px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 20, 30, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #f8fafc;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+        }
+
+        /* Launch & Gyroscope Permission Overlay */
+        #launch-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(160deg, rgba(15, 23, 42, 0.94), rgba(9, 13, 22, 0.97));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            text-align: center;
+            z-index: 20;
+        }
+
+        .title-logo {
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #4ade80, #38bdf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-bottom: 14px;
+            line-height: 1.3;
+        }
+
+        #btn-start {
+            pointer-events: auto;
+            width: 88%;
+            padding: 13px 12px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        #btn-start:active {
+            transform: scale(0.96);
+        }
+
+        .controls-hint {
+            font-size: 9px;
+            color: #cbd5e1;
+            line-height: 1.45;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 8px 10px;
+            border-radius: 10px;
+            width: 92%;
+        }
+
+        .controls-hint b {
+            color: #4ade80;
+        }
+    </style>
+</head>
+<body>
+    <div id="watch-viewport">
+        <canvas id="gl-canvas"></canvas>
+
+        <!-- Minimalist HUD -->
+        <div id="hud">
+            <!-- Top Left: Recalibrate Neutral Wrist Angle -->
+            <button id="btn-calibrate" class="hud-btn" title="Recalibrate Tilt Zero-Point">
+                <span>⌖</span><span id="fps-label">60</span>
+            </button>
+
+            <!-- Top Center: Fly Mode Badge -->
+            <div id="fly-badge">FLY MODE</div>
+
+            <!-- Top Right: Active Block Selector -->
+            <button id="btn-block" class="hud-btn" title="Cycle Block Type">
+                <canvas id="block-swatch" width="16" height="16"></canvas>
+                <span id="block-name">Grass</span>
+            </button>
+
+            <!-- Center Crosshair & Hold-to-Break Progress -->
+            <div id="crosshair-wrap">
+                <svg id="break-ring" viewBox="0 0 24 24">
+                    <circle id="break-circle" cx="12" cy="12" r="10"></circle>
+                </svg>
+                <div id="crosshair"></div>
+            </div>
+
+            <!-- Fly Mode Up/Down Buttons -->
+            <div id="fly-altitude-bar">
+                <button id="btn-fly-up" class="alt-btn">▲</button>
+                <button id="btn-fly-down" class="alt-btn">▼</button>
+            </div>
+
+            <!-- Bottom Left: Tilt Vector Visualizer -->
+            <div id="tilt-indicator">
+                <div id="tilt-dot"></div>
+            </div>
+
+            <!-- Bottom Right: Place Block Button -->
+            <button id="btn-place" class="hud-btn" title="Place Block">+</button>
+
+            <!-- Status Toast -->
+            <div id="toast">Tilt Calibrated</div>
+        </div>
+
+        <!-- Launch & Gyroscope Permission Screen -->
+        <div id="launch-overlay">
+            <div class="title-logo">WATCHCRAFT 1:1</div>
+            <div class="subtitle">Zero-clutter WebGL Voxel Engine<br>Optimized for Apple Watch</div>
+            <button id="btn-start">PLAY (ENABLE TILT)</button>
+            <div class="controls-hint">
+                <b>Tilt Wrist:</b> Walk &amp; Strafe &bull; <b>Drag:</b> Look<br>
+                <b>Tap:</b> Jump &bull; <b>Double-Tap:</b> Toggle Fly<br>
+                <b>Hold:</b> Break Block &bull; <b>+ Btn:</b> Place Block
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * WatchCraft 1:1 — Pure WebGL Voxel Engine
+         * Engineered for Apple Watch SE (A2725) WebKit:
+         * - Zero external dependencies (instant load over Bluetooth/Wi-Fi)
+         * - Face-culled chunk meshing (renders only visible block faces)
+         * - Procedural 16x16 texture atlas with crisp nearest-neighbor filtering
+         * - Calibrated DeviceOrientation tilt-to-walk + touch drag look + double-tap flight
+         */
+
+        // ==========================================
+        // 1. PROCEDURAL 16x16 TEXTURE ATLAS GENERATOR
+        // ==========================================
+        // Atlas layout: 8 tiles horizontally (128x16 px)
+        // 0: Grass Top, 1: Grass Side, 2: Dirt, 3: Stone, 4: Wood Planks, 5: Brick, 6: Leaves, 7: Glass
+        const TILE_COUNT = 8;
+        const TILE_SIZE = 16;
+
+        function createTextureAtlas() {
+            const canvas = document.createElement('canvas');
+            canvas.width = TILE_SIZE * TILE_COUNT;
+            canvas.height = TILE_SIZE;
+            const ctx = canvas.getContext('2d');
+
+            // Deterministic pseudo-random helper for crisp pixel noise
+            let seed = 1337;
+            const rand = () => {
+                seed = (seed * 16807) % 2147483647;
+                return (seed - 1) / 2147483646;
+            };
+
+            const drawTile = (index, pixelFn) => {
+                const ox = index * TILE_SIZE;
+                for (let y = 0; y < TILE_SIZE; y++) {
+                    for (let x = 0; x < TILE_SIZE; x++) {
+                        ctx.fillStyle = pixelFn(x, y, rand());
+                        ctx.fillRect(ox + x, y, 1, 1);
+                    }
+                }
+            };
+
+            // 0: Grass Top
+            drawTile(0, (x, y, r) => {
+                const g = Math.floor(155 + r * 42);
+                const red = Math.floor(62 + r * 24);
+                const b = Math.floor(48 + r * 18);
+                return `rgb(${red},${g},${b})`;
+            });
+
+            // 1: Grass Side
+            drawTile(1, (x, y, r) => {
+                const grassDepth = 3 + ((x * 7 + y) % 3);
+                if (y < grassDepth) {
+                    const g = Math.floor(150 + r * 40);
+                    return `rgb(${60 + Math.floor(r * 20)},${g},48)`;
+                }
+                const shade = 0.82 + r * 0.32;
+                return `rgb(${Math.floor(134 * shade)},${Math.floor(96 * shade)},${Math.floor(67 * shade)})`;
+            });
+
+            // 2: Dirt
+            drawTile(2, (x, y, r) => {
+                const shade = 0.8 + r * 0.35;
+                return `rgb(${Math.floor(134 * shade)},${Math.floor(96 * shade)},${Math.floor(67 * shade)})`;
+            });
+
+            // 3: Stone
+            drawTile(3, (x, y, r) => {
+                const v = Math.floor(115 + r * 38 + ((x + y) % 2) * 6);
+                return `rgb(${v},${v},${v + 4})`;
+            });
+
+            // 4: Wood Planks
+            drawTile(4, (x, y, r) => {
+                const plankRow = Math.floor(y / 4);
+                const isSeam = (y % 4 === 0) || (x === ((plankRow * 7 + 3) % 16));
+                const base = isSeam ? 0.65 : (0.9 + r * 0.18);
+                return `rgb(${Math.floor(168 * base)},${Math.floor(126 * base)},${Math.floor(72 * base)})`;
+            });
+
+            // 5: Brick
+            drawTile(5, (x, y, r) => {
+                const row = Math.floor(y / 4);
+                const offset = (row % 2) * 4;
+                const isMortar = (y % 4 === 0) || ((x + offset) % 8 === 0);
+                if (isMortar) {
+                    const m = Math.floor(195 + r * 20);
+                    return `rgb(${m},${m - 5},${m - 12})`;
+                }
+                const s = 0.85 + r * 0.25;
+                return `rgb(${Math.floor(178 * s)},${Math.floor(68 * s)},${Math.floor(54 * s)})`;
+            });
+
+            // 6: Leaves
+            drawTile(6, (x, y, r) => {
+                if ((x + y) % 3 === 0 && r > 0.55) {
+                    return `rgb(28, 78, 32)`;
+                }
+                const g = Math.floor(112 + r * 45);
+                return `rgb(${36 + Math.floor(r * 16)},${g},38)`;
+            });
+
+            // 7: Glass
+            drawTile(7, (x, y, r) => {
+                const border = x === 0 || y === 0 || x === 15 || y === 15;
+                const glint = (x + y === 5) || (x + y === 6 && x < 5);
+                if (border || glint) return `rgb(230, 248, 255)`;
+                return `rgb(155, 215, 245)`;
+            });
+
+            return canvas;
+        }
+
+        // Block Definitions
+        const BLOCKS = {
+            AIR: 0,
+            GRASS: 1,
+            DIRT: 2,
+            STONE: 3,
+            WOOD: 4,
+            BRICK: 5,
+            LEAVES: 6,
+            GLASS: 7
+        };
+
+        // Placeable palette cycled by top-right button
+        const PLACEABLE_BLOCKS = [
+            { id: BLOCKS.GRASS, name: 'Grass', tile: 0 },
+            { id: BLOCKS.DIRT,  name: 'Dirt',  tile: 2 },
+            { id: BLOCKS.STONE, name: 'Stone', tile: 3 },
+            { id: BLOCKS.WOOD,  name: 'Wood',  tile: 4 },
+            { id: BLOCKS.BRICK, name: 'Brick', tile: 5 },
+            { id: BLOCKS.GLASS, name: 'Glass', tile: 7 }
+        ];
+
+        // Map block ID + face direction to atlas tile index
+        // Faces: 0:+X, 1:-X, 2:+Y (top), 3:-Y (bottom), 4:+Z, 5:-Z
+        function getBlockTile(blockId, face) {
+            switch (blockId) {
+                case BLOCKS.GRASS:
+                    if (face === 2) return 0; // Grass top
+                    if (face === 3) return 2; // Dirt bottom
+                    return 1;                 // Grass side
+                case BLOCKS.DIRT:   return 2;
+                case BLOCKS.STONE:  return 3;
+                case BLOCKS.WOOD:   return 4;
+                case BLOCKS.BRICK:  return 5;
+                case BLOCKS.LEAVES: return 6;
+                case BLOCKS.GLASS:  return 7;
+                default:            return 2;
+            }
+        }
+
+        // ==========================================
+        // 2. VOXEL WORLD DATA & TERRAIN GENERATION
+        // ==========================================
+        const WORLD_X = 36;
+        const WORLD_Y = 20;
+        const WORLD_Z = 36;
+        const worldData = new Uint8Array(WORLD_X * WORLD_Y * WORLD_Z);
+
+        function getBlock(x, y, z) {
+            if (x < 0 || x >= WORLD_X || y < 0 || y >= WORLD_Y || z < 0 || z >= WORLD_Z) {
+                return BLOCKS.AIR;
+            }
+            return worldData[(y * WORLD_Z + z) * WORLD_X + x];
+        }
+
+        function setBlock(x, y, z, id) {
+            if (x < 0 || x >= WORLD_X || y < 0 || y >= WORLD_Y || z < 0 || z >= WORLD_Z) {
+                return false;
+            }
+            worldData[(y * WORLD_Z + z) * WORLD_X + x] = id;
+            return true;
+        }
+
+        function generateWorld() {
+            // Rolling hills heightmap
+            for (let x = 0; x < WORLD_X; x++) {
+                for (let z = 0; z < WORLD_Z; z++) {
+                    const hill = Math.sin(x * 0.22) * 2.0 + Math.cos(z * 0.22) * 2.0 + Math.sin((x + z) * 0.14) * 1.5;
+                    const height = Math.max(3, Math.min(11, Math.floor(6 + hill)));
+
+                    for (let y = 0; y <= height; y++) {
+                        if (y === height) {
+                            setBlock(x, y, z, BLOCKS.GRASS);
+                        } else if (y >= height - 2) {
+                            setBlock(x, y, z, BLOCKS.DIRT);
+                        } else {
+                            setBlock(x, y, z, BLOCKS.STONE);
+                        }
+                    }
+                }
+            }
+
+            // Plant voxel trees
+            const treeSpots = [
+                [7, 7], [28, 8], [8, 27], [27, 26], [14, 28], [26, 15]
+            ];
+            for (const [tx, tz] of treeSpots) {
+                let groundY = 0;
+                for (let y = WORLD_Y - 1; y >= 0; y--) {
+                    if (getBlock(tx, y, tz) === BLOCKS.GRASS) {
+                        groundY = y;
+                        break;
+                    }
+                }
+                if (groundY > 0 && groundY < WORLD_Y - 6) {
+                    // Trunk
+                    for (let ty = 1; ty <= 3; ty++) {
+                        setBlock(tx, groundY + ty, tz, BLOCKS.WOOD);
+                    }
+                    // Canopy
+                    for (let lx = -1; lx <= 1; lx++) {
+                        for (let lz = -1; lz <= 1; lz++) {
+                            for (let ly = 3; ly <= 4; ly++) {
+                                if (lx === 0 && lz === 0 && ly === 3) continue;
+                                setBlock(tx + lx, groundY + ly, tz + lz, BLOCKS.LEAVES);
+                            }
+                        }
+                    }
+                    setBlock(tx, groundY + 5, tz, BLOCKS.LEAVES);
+                }
+            }
+
+            // Build a small starter cottage near center
+            const cx = 18, cz = 14;
+            let baseY = 6;
+            for (let y = WORLD_Y - 1; y >= 0; y--) {
+                if (getBlock(cx, y, cz) !== BLOCKS.AIR) {
+                    baseY = y;
+                    break;
+                }
+            }
+            // Floor & walls
+            for (let dx = -2; dx <= 2; dx++) {
+                for (let dz = -2; dz <= 2; dz++) {
+                    setBlock(cx + dx, baseY, cz + dz, BLOCKS.STONE);
+                    const isWall = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+                    if (isWall) {
+                        for (let h = 1; h <= 3; h++) {
+                            // Doorway facing spawn
+                            if (dx === 0 && dz === 2 && h <= 2) continue;
+                            // Glass windows
+                            if (h === 2 && ((dx === 0 && dz === -2) || (dz === 0 && Math.abs(dx) === 2))) {
+                                setBlock(cx + dx, baseY + h, cz + dz, BLOCKS.GLASS);
+                            } else {
+                                setBlock(cx + dx, baseY + h, cz + dz, BLOCKS.BRICK);
+                            }
+                        }
+                    } else {
+                        // Clear interior
+                        for (let h = 1; h <= 3; h++) {
+                            setBlock(cx + dx, baseY + h, cz + dz, BLOCKS.AIR);
+                        }
+                    }
+                    // Wood roof
+                    setBlock(cx + dx, baseY + 4, cz + dz, BLOCKS.WOOD);
+                }
+            }
+        }
+
+        // ==========================================
+        // 3. PURE WEBGL RENDERER & FACE-CULLED MESH
+        // ==========================================
+        const canvas = document.getElementById('gl-canvas');
+        const gl = canvas.getContext('webgl', {
+            antialias: false, // Crisp pixel art & faster GPU fillrate on watch
+            alpha: false,
+            powerPreference: 'high-performance'
+        });
+
+        // Vertex Shader: Position + UV + Directional Face Shade + Distance Fog
+        const VS_SOURCE = `
+            attribute vec3 aPos;
+            attribute vec2 aUv;
+            attribute float aShade;
+
+            uniform mat4 uProj;
+            uniform mat4 uView;
+
+            varying vec2 vUv;
+            varying float vShade;
+            varying float vDist;
+
+            void main() {
+                vec4 viewPos = uView * vec4(aPos, 1.0);
+                gl_Position = uProj * viewPos;
+                vUv = aUv;
+                vShade = aShade;
+                vDist = length(viewPos.xyz);
+            }
+        `;
+
+        // Fragment Shader: Texture lookup + Vertex Shade + Sky Horizon Fog
+        const FS_SOURCE = `
+            precision mediump float;
+
+            uniform sampler2D uTex;
+            uniform vec3 uFogColor;
+
+            varying vec2 vUv;
+            varying float vShade;
+            varying float vDist;
+
+            void main() {
+                vec4 texColor = texture2D(uTex, vUv);
+                vec3 litColor = texColor.rgb * vShade;
+                float fogFactor = clamp((vDist - 16.0) / 22.0, 0.0, 1.0);
+                vec3 finalColor = mix(litColor, uFogColor, fogFactor);
+                gl_FragColor = vec4(finalColor, 1.0);
+            }
+        `;
+
+        function compileShader(type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            return shader;
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VS_SOURCE));
+        gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FS_SOURCE));
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const aPosLoc = gl.getAttribLocation(program, 'aPos');
+        const aUvLoc = gl.getAttribLocation(program, 'aUv');
+        const aShadeLoc = gl.getAttribLocation(program, 'aShade');
+        const uProjLoc = gl.getUniformLocation(program, 'uProj');
+        const uViewLoc = gl.getUniformLocation(program, 'uView');
+        const uFogColorLoc = gl.getUniformLocation(program, 'uFogColor');
+
+        // Upload Texture Atlas
+        const atlasCanvas = createTextureAtlas();
+        const texture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        // Draw active block swatch in top-right HUD button
+        const swatchCanvas = document.getElementById('block-swatch');
+        const swatchCtx = swatchCanvas.getContext('2d');
+        swatchCtx.imageSmoothingEnabled = false;
+
+        let selectedBlockIdx = 0;
+        function updateBlockHUD() {
+            const item = PLACEABLE_BLOCKS[selectedBlockIdx];
+            document.getElementById('block-name').textContent = item.name;
+            swatchCtx.clearRect(0, 0, 16, 16);
+            swatchCtx.drawImage(atlasCanvas, item.tile * 16, 0, 16, 16, 0, 0, 16, 16);
+        }
+        updateBlockHUD();
+
+        // Face geometry tables for fast chunk meshing
+        const FACES = [
+            // 0: +X (Right)
+            { dir: [1, 0, 0], shade: 0.84, verts: [[1,0,1], [1,0,0], [1,1,0], [1,1,1]] },
+            // 1: -X (Left)
+            { dir: [-1, 0, 0], shade: 0.84, verts: [[0,0,0], [0,0,1], [0,1,1], [0,1,0]] },
+            // 2: +Y (Top)
+            { dir: [0, 1, 0], shade: 1.00, verts: [[0,1,1], [1,1,1], [1,1,0], [0,1,0]] },
+            // 3: -Y (Bottom)
+            { dir: [0, -1, 0], shade: 0.58, verts: [[0,0,0], [1,0,0], [1,0,1], [0,0,1]] },
+            // 4: +Z (Front)
+            { dir: [0, 0, 1], shade: 0.92, verts: [[0,0,1], [1,0,1], [1,1,1], [0,1,1]] },
+            // 5: -Z (Back)
+            { dir: [0, 0, -1], shade: 0.76, verts: [[1,0,0], [0,0,0], [0,1,0], [1,1,0]] }
+        ];
+
+        const QUAD_UVS = [
+            [0, 1], [1, 1], [1, 0], [0, 0]
+        ];
+
+        const vertexBuffer = gl.createBuffer();
+        let totalVertices = 0;
+
+        // Rebuild face-culled world mesh whenever blocks change
+        function rebuildWorldMesh() {
+            const verts = [];
+            const eps = 0.001; // Prevent atlas bleeding
+
+            for (let y = 0; y < WORLD_Y; y++) {
+                for (let z = 0; z < WORLD_Z; z++) {
+                    for (let x = 0; x < WORLD_X; x++) {
+                        const block = getBlock(x, y, z);
+                        if (block === BLOCKS.AIR) continue;
+
+                        for (let f = 0; f < 6; f++) {
+                            const face = FACES[f];
+                            const nx = x + face.dir[0];
+                            const ny = y + face.dir[1];
+                            const nz = z + face.dir[2];
+                            const neighbor = getBlock(nx, ny, nz);
+
+                            // Render face only if neighbor is air or transparent glass
+                            const isNeighborOpaque = neighbor !== BLOCKS.AIR && neighbor !== BLOCKS.GLASS;
+                            if (isNeighborOpaque || (block === BLOCKS.GLASS && neighbor === BLOCKS.GLASS)) {
+                                continue;
+                            }
+
+                            const tileIdx = getBlockTile(block, f);
+                            const u0 = (tileIdx / TILE_COUNT) + eps;
+                            const u1 = ((tileIdx + 1) / TILE_COUNT) - eps;
+
+                            // Two triangles (0,1,2) and (0,2,3)
+                            const triOrder = [0, 1, 2, 0, 2, 3];
+                            for (let i = 0; i < 6; i++) {
+                                const idx = triOrder[i];
+                                const v = face.verts[idx];
+                                const uv = QUAD_UVS[idx];
+                                verts.push(
+                                    x + v[0],
+                                    y + v[1],
+                                    z + v[2],
+                                    uv[0] === 0 ? u0 : u1,
+                                    uv[1] === 0 ? eps : (1.0 - eps),
+                                    face.shade
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+
+            const data = new Float32Array(verts);
+            totalVertices = data.length / 6;
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+            const stride = 6 * 4;
+            gl.enableVertexAttribArray(aPosLoc);
+            gl.vertexAttribPointer(aPosLoc, 3, gl.FLOAT, false, stride, 0);
+
+            gl.enableVertexAttribArray(aUvLoc);
+            gl.vertexAttribPointer(aUvLoc, 2, gl.FLOAT, false, stride, 3 * 4);
+
+            gl.enableVertexAttribArray(aShadeLoc);
+            gl.vertexAttribPointer(aShadeLoc, 1, gl.FLOAT, false, stride, 5 * 4);
+        }
+
+        // Lightweight Matrix Math (Perspective & FPS Camera)
+        function createPerspectiveMatrix(fovRad, aspect, near, far) {
+            const f = 1.0 / Math.tan(fovRad / 2);
+            const nf = 1 / (near - far);
+            return new Float32Array([
+                f / aspect, 0, 0, 0,
+                0, f, 0, 0,
+                0, 0, (far + near) * nf, -1,
+                0, 0, (2 * far * near) * nf, 0
+            ]);
+        }
+
+        function createViewMatrix(eye, yaw, pitch) {
+            const cy = Math.cos(yaw), sy = Math.sin(yaw);
+            const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+            // Forward vector
+            const fx = sy * cp;
+            const fy = sp;
+            const fz = -cy * cp;
+
+            // Right vector (forward x worldUp)
+            let rx = -fz;
+            let ry = 0;
+            let rz = fx;
+            const rLen = Math.hypot(rx, rz) || 1;
+            rx /= rLen;
+            rz /= rLen;
+
+            // Camera Up vector (right x forward)
+            const ux = ry * fz - rz * fy;
+            const uy = rz * fx - rx * fz;
+            const uz = rx * fy - ry * fx;
+
+            return new Float32Array([
+                rx, ux, -fx, 0,
+                ry, uy, -fy, 0,
+                rz, uz, -fz, 0,
+                -(rx * eye[0] + ry * eye[1] + rz * eye[2]),
+                -(ux * eye[0] + uy * eye[1] + uz * eye[2]),
+                (fx * eye[0] + fy * eye[1] + fz * eye[2]),
+                1
+            ]);
+        }
+
+        // ==========================================
+        // 4. DDA VOXEL RAYCASTING (BREAK & PLACE)
+        // ==========================================
+        function raycastVoxel(origin, yaw, pitch, maxDist = 5.5) {
+            const cp = Math.cos(pitch);
+            const dx = Math.sin(yaw) * cp;
+            const dy = Math.sin(pitch);
+            const dz = -Math.cos(yaw) * cp;
+
+            let x = Math.floor(origin[0]);
+            let y = Math.floor(origin[1]);
+            let z = Math.floor(origin[2]);
+
+            const stepX = dx > 0 ? 1 : -1;
+            const stepY = dy > 0 ? 1 : -1;
+            const stepZ = dz > 0 ? 1 : -1;
+
+            const tDeltaX = dx !== 0 ? Math.abs(1 / dx) : 1e9;
+            const tDeltaY = dy !== 0 ? Math.abs(1 / dy) : 1e9;
+            const tDeltaZ = dz !== 0 ? Math.abs(1 / dz) : 1e9;
+
+            let tMaxX = dx > 0 ? (x + 1 - origin[0]) * tDeltaX : (origin[0] - x) * tDeltaX;
+            let tMaxY = dy > 0 ? (y + 1 - origin[1]) * tDeltaY : (origin[1] - y) * tDeltaY;
+            let tMaxZ = dz > 0 ? (z + 1 - origin[2]) * tDeltaZ : (origin[2] - z) * tDeltaZ;
+
+            let dist = 0;
+            let normal = [0, 0, 0];
+
+            while (dist <= maxDist) {
+                const block = getBlock(x, y, z);
+                if (block !== BLOCKS.AIR) {
+                    return { hit: true, x, y, z, normal };
+                }
+
+                if (tMaxX < tMaxY) {
+                    if (tMaxX < tMaxZ) {
+                        x += stepX;
+                        dist = tMaxX;
+                        tMaxX += tDeltaX;
+                        normal = [-stepX, 0, 0];
+                    } else {
+                        z += stepZ;
+                        dist = tMaxZ;
+                        tMaxZ += tDeltaZ;
+                        normal = [0, 0, -stepZ];
+                    }
+                } else {
+                    if (tMaxY < tMaxZ) {
+                        y += stepY;
+                        dist = tMaxY;
+                        tMaxY += tDeltaY;
+                        normal = [0, -stepY, 0];
+                    } else {
+                        z += stepZ;
+                        dist = tMaxZ;
+                        tMaxZ += tDeltaZ;
+                        normal = [0, 0, -stepZ];
+                    }
+                }
+            }
+            return { hit: false };
+        }
+
+        // ==========================================
+        // 5. PLAYER STATE, PHYSICS & COLLISION
+        // ==========================================
+        const player = {
+            x: 18.5,
+            y: 11.0,
+            z: 21.5,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            yaw: 0,
+            pitch: -0.1,
+            onGround: false,
+            flying: false,
+            eyeHeight: 1.55,
+            radius: 0.28,
+            height: 1.72
+        };
+
+        // Check AABB collision against solid blocks
+        function collidesAt(px, py, pz) {
+            const minX = Math.floor(px - player.radius);
+            const maxX = Math.floor(px + player.radius);
+            const minY = Math.floor(py);
+            const maxY = Math.floor(py + player.height);
+            const minZ = Math.floor(pz - player.radius);
+            const maxZ = Math.floor(pz + player.radius);
+
+            for (let y = minY; y <= maxY; y++) {
+                for (let z = minZ; z <= maxZ; z++) {
+                    for (let x = minX; x <= maxX; x++) {
+                        if (getBlock(x, y, z) !== BLOCKS.AIR) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function breakTargetedBlock() {
+            const eye = [player.x, player.y + player.eyeHeight, player.z];
+            const res = raycastVoxel(eye, player.yaw, player.pitch);
+            if (res.hit && res.y > 0) { // Keep bedrock layer y=0 intact
+                setBlock(res.x, res.y, res.z, BLOCKS.AIR);
+                rebuildWorldMesh();
+                showToast('Block Broken');
+            }
+        }
+
+        function placeSelectedBlock() {
+            const eye = [player.x, player.y + player.eyeHeight, player.z];
+            const res = raycastVoxel(eye, player.yaw, player.pitch);
+            if (res.hit) {
+                const tx = res.x + res.normal[0];
+                const ty = res.y + res.normal[1];
+                const tz = res.z + res.normal[2];
+                const blockId = PLACEABLE_BLOCKS[selectedBlockIdx].id;
+
+                // Ensure block isn't placed inside the player's own body
+                const prev = getBlock(tx, ty, tz);
+                if (prev === BLOCKS.AIR && setBlock(tx, ty, tz, blockId)) {
+                    if (collidesAt(player.x, player.y, player.z)) {
+                        setBlock(tx, ty, tz, prev);
+                    } else {
+                        rebuildWorldMesh();
+                    }
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. TILT-TO-WALK GYROSCOPE & TOUCH GESTURES
+        // ==========================================
+        let gyroActive = false;
+        let rawBeta = 45;  // Default comfortable wrist tilt (~45 deg)
+        let rawGamma = 0;
+        let zeroBeta = 45;
+        let zeroGamma = 0;
+        let tiltMoveForward = 0;
+        let tiltMoveStrafe = 0;
+
+        const tiltDot = document.getElementById('tilt-dot');
+        const toastEl = document.getElementById('toast');
+        let toastTimer = null;
+
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.style.opacity = '0';
+            }, 1200);
+        }
+
+        function calibrateGyro() {
+            zeroBeta = rawBeta;
+            zeroGamma = rawGamma;
+            showToast('Tilt Zero-Point Set');
+        }
+
+        function handleOrientation(e) {
+            if (e.beta === null || e.gamma === null) return;
+            gyroActive = true;
+            rawBeta = e.beta;
+            rawGamma = e.gamma;
+
+            // Delta relative to calibrated wrist angle
+            const dBeta = rawBeta - zeroBeta;   // + = tilted away (forward), - = tilted toward (back)
+            const dGamma = rawGamma - zeroGamma; // + = tilted right, - = tilted left
+
+            const deadzone = 5.0; // 5-degree tremor deadzone
+            const maxTilt = 26.0; // Full speed at 26 degrees
+
+            const applyCurve = (delta) => {
+                if (Math.abs(delta) < deadzone) return 0;
+                const sign = Math.sign(delta);
+                const norm = Math.min(1, (Math.abs(delta) - deadzone) / (maxTilt - deadzone));
+                return sign * norm;
+            };
+
+            // Tilting watch forward (decreasing beta on upright watch, or increasing depending on angle)
+            // Standard wrist posture: pitching top of watch away decreases beta
+            tiltMoveForward = applyCurve(-dBeta);
+            tiltMoveStrafe = applyCurve(dGamma);
+
+            // Update mini bottom-left tilt visualizer
+            const dotX = (tiltMoveStrafe * 10).toFixed(1);
+            const dotY = (-tiltMoveForward * 10).toFixed(1);
+            tiltDot.style.transform = `translate(${dotX}px, ${dotY}px)`;
+        }
+
+        function toggleFlyMode() {
+            player.flying = !player.flying;
+            player.vy = 0;
+            document.getElementById('fly-badge').style.display = player.flying ? 'block' : 'none';
+            document.getElementById('fly-altitude-bar').style.display = player.flying ? 'flex' : 'none';
+            showToast(player.flying ? 'Fly Mode ON' : 'Fly Mode OFF');
+        }
+
+        // Touch Gesture State (Drag to Look, Tap to Jump, Double-Tap to Fly, Hold to Break)
+        let activeTouchId = null;
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let lastTouchX = 0;
+        let lastTouchY = 0;
+        let touchStartTime = 0;
+        let isDragging = false;
+        let holdBroken = false;
+        let lastTapTime = 0;
+        let flyVerticalInput = 0;
+
+        const breakRing = document.getElementById('break-ring');
+        const breakCircle = document.getElementById('break-circle');
+        const HOLD_BREAK_MS = 350;
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (activeTouchId !== null) return;
+            const t = e.changedTouches[0];
+            activeTouchId = t.identifier;
+            touchStartX = lastTouchX = t.clientX;
+            touchStartY = lastTouchY = t.clientY;
+            touchStartTime = performance.now();
+            isDragging = false;
+            holdBroken = false;
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === activeTouchId) {
+                    const dx = t.clientX - lastTouchX;
+                    const dy = t.clientY - lastTouchY;
+                    lastTouchX = t.clientX;
+                    lastTouchY = t.clientY;
+
+                    if (Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) > 7) {
+                        isDragging = true;
+                        breakRing.style.opacity = '0';
+                    }
+
+                    // Smooth camera rotation scaled to square canvas size
+                    const sensitivity = 3.2 / canvas.clientWidth;
+                    player.yaw += dx * sensitivity;
+                    player.pitch = Math.max(-1.48, Math.min(1.48, player.pitch - dy * sensitivity));
+                }
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === activeTouchId) {
+                    const duration = performance.now() - touchStartTime;
+                    breakRing.style.opacity = '0';
+
+                    // Quick tap (no drag, no hold-break) -> Jump or Double-Tap Fly
+                    if (!isDragging && !holdBroken && duration < 260) {
+                        const now = performance.now();
+                        if (now - lastTapTime < 300) {
+                            toggleFlyMode();
+                            lastTapTime = 0;
+                        } else {
+                            lastTapTime = now;
+                            if (!player.flying && player.onGround) {
+                                player.vy = 6.8;
+                                player.onGround = false;
+                            }
+                        }
+                    }
+                    activeTouchId = null;
+                }
+            }
+        }, { passive: true });
+
+        // Desktop Fallback Controls (WASD + Mouse Drag + Space + Clicks) for testing on PC/Mac
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space') {
+                const now = performance.now();
+                if (now - lastTapTime < 280) {
+                    toggleFlyMode();
+                    lastTapTime = 0;
+                } else {
+                    lastTapTime = now;
+                    if (!player.flying && player.onGround) {
+                        player.vy = 6.8;
+                        player.onGround = false;
+                    }
+                }
+            }
+            if (e.code === 'KeyE') {
+                selectedBlockIdx = (selectedBlockIdx + 1) % PLACEABLE_BLOCKS.length;
+                updateBlockHUD();
+            }
+        });
+        window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+        let mouseDown = false;
+        let mouseMoved = false;
+        canvas.addEventListener('mousedown', (e) => {
+            mouseDown = true;
+            mouseMoved = false;
+            lastTouchX = e.clientX;
+            lastTouchY = e.clientY;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!mouseDown) return;
+            const dx = e.clientX - lastTouchX;
+            const dy = e.clientY - lastTouchY;
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) mouseMoved = true;
+            lastTouchX = e.clientX;
+            lastTouchY = e.clientY;
+            const sensitivity = 2.6 / canvas.clientWidth;
+            player.yaw += dx * sensitivity;
+            player.pitch = Math.max(-1.48, Math.min(1.48, player.pitch - dy * sensitivity));
+        });
+        window.addEventListener('mouseup', (e) => {
+            if (mouseDown && !mouseMoved) {
+                if (e.button === 2) placeSelectedBlock();
+                else breakTargetedBlock();
+            }
+            mouseDown = false;
+        });
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // HUD Button Event Listeners
+        document.getElementById('btn-calibrate').addEventListener('click', calibrateGyro);
+        document.getElementById('btn-block').addEventListener('click', () => {
+            selectedBlockIdx = (selectedBlockIdx + 1) % PLACEABLE_BLOCKS.length;
+            updateBlockHUD();
+        });
+        document.getElementById('btn-place').addEventListener('click', placeSelectedBlock);
+
+        // Fly Altitude Up/Down Controls
+        const btnFlyUp = document.getElementById('btn-fly-up');
+        const btnFlyDown = document.getElementById('btn-fly-down');
+        btnFlyUp.addEventListener('touchstart', () => { flyVerticalInput = 1; }, { passive: true });
+        btnFlyUp.addEventListener('touchend', () => { flyVerticalInput = 0; }, { passive: true });
+        btnFlyUp.addEventListener('mousedown', () => { flyVerticalInput = 1; });
+        btnFlyUp.addEventListener('mouseup', () => { flyVerticalInput = 0; });
+
+        btnFlyDown.addEventListener('touchstart', () => { flyVerticalInput = -1; }, { passive: true });
+        btnFlyDown.addEventListener('touchend', () => { flyVerticalInput = 0; }, { passive: true });
+        btnFlyDown.addEventListener('mousedown', () => { flyVerticalInput = -1; });
+        btnFlyDown.addEventListener('mouseup', () => { flyVerticalInput = 0; });
+
+        // ==========================================
+        // 7. LAUNCH & PERMISSION HANDLER
+        // ==========================================
+        document.getElementById('btn-start').addEventListener('click', async () => {
+            // Request iOS / watchOS Safari DeviceOrientation permission
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                try {
+                    const response = await DeviceOrientationEvent.requestPermission();
+                    if (response === 'granted') {
+                        window.addEventListener('deviceorientation', handleOrientation);
+                        setTimeout(calibrateGyro, 150);
+                    }
+                } catch (err) {
+                    console.warn('Gyro permission error:', err);
+                }
+            } else {
+                window.addEventListener('deviceorientation', handleOrientation);
+                setTimeout(calibrateGyro, 150);
+            }
+
+            document.getElementById('launch-overlay').style.display = 'none';
+            document.getElementById('hud').style.display = 'block';
+            resizeCanvas();
+        });
+
+        // Responsive Square Canvas Sizing
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(rect.width * dpr);
+            canvas.height = Math.floor(rect.height * dpr);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // ==========================================
+        // 8. MAIN SIMULATION & RENDER LOOP (60 FPS)
+        // ==========================================
+        generateWorld();
+        rebuildWorldMesh();
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+
+        const SKY_COLOR = [0.47, 0.66, 1.0];
+        gl.clearColor(SKY_COLOR[0], SKY_COLOR[1], SKY_COLOR[2], 1.0);
+        gl.uniform3fv(uFogColorLoc, SKY_COLOR);
+
+        let lastFrameTime = performance.now();
+        let frameCount = 0;
+        let fpsTimer = 0;
+        const fpsLabel = document.getElementById('fps-label');
+
+        function updatePhysics(dt) {
+            // Handle hold-to-break progress indicator
+            if (activeTouchId !== null && !isDragging && !holdBroken) {
+                const heldMs = performance.now() - touchStartTime;
+                if (heldMs > 90) {
+                    breakRing.style.opacity = '1';
+                    const progress = Math.min(1, (heldMs - 90) / (HOLD_BREAK_MS - 90));
+                    breakCircle.style.strokeDashoffset = (63 * (1 - progress)).toFixed(1);
+                    if (progress >= 1) {
+                        holdBroken = true;
+                        breakRing.style.opacity = '0';
+                        breakTargetedBlock();
+                    }
+                }
+            }
+
+            // Combine Gyroscope Tilt + Keyboard Fallback inputs
+            let forward = tiltMoveForward;
+            let strafe = tiltMoveStrafe;
+            if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) strafe += 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) strafe -= 1;
+
+            const mag = Math.hypot(forward, strafe);
+            if (mag > 1) {
+                forward /= mag;
+                strafe /= mag;
+            }
+
+            const moveSpeed = player.flying ? 6.5 : 4.4;
+            const sinY = Math.sin(player.yaw);
+            const cosY = Math.cos(player.yaw);
+
+            const wishVx = (sinY * forward + cosY * strafe) * moveSpeed;
+            const wishVz = (-cosY * forward + sinY * strafe) * moveSpeed;
+
+            player.vx += (wishVx - player.vx) * Math.min(1, dt * 14);
+            player.vz += (wishVz - player.vz) * Math.min(1, dt * 14);
+
+            if (player.flying) {
+                // Free 3D flight: move vertically via altitude buttons, Space/Shift, or looking up/down while moving
+                let vDir = flyVerticalInput;
+                if (keys['Space']) vDir += 1;
+                if (keys['ShiftLeft']) vDir -= 1;
+                const pitchFly = Math.abs(forward) > 0.2 ? Math.sin(player.pitch) * forward * 5.0 : 0;
+                player.vy = vDir * 5.2 + pitchFly;
+            } else {
+                // Gravity
+                player.vy -= 18.0 * dt;
+            }
+
+            // Move & Collide X (with smooth 1-block auto-step when walking on ground)
+            const nextX = player.x + player.vx * dt;
+            if (!collidesAt(nextX, player.y, player.z)) {
+                player.x = nextX;
+            } else if (!player.flying && player.onGround && !collidesAt(nextX, player.y + 1.05, player.z)) {
+                player.x = nextX;
+                player.y += 1.02;
+            } else {
+                player.vx = 0;
+            }
+
+            // Move & Collide Z
+            const nextZ = player.z + player.vz * dt;
+            if (!collidesAt(player.x, player.y, nextZ)) {
+                player.z = nextZ;
+            } else if (!player.flying && player.onGround && !collidesAt(player.x, player.y + 1.05, nextZ)) {
+                player.z = nextZ;
+                player.y += 1.02;
+            } else {
+                player.vz = 0;
+            }
+
+            // Move & Collide Y
+            const nextY = player.y + player.vy * dt;
+            if (!collidesAt(player.x, nextY, player.z)) {
+                player.y = nextY;
+                player.onGround = false;
+            } else {
+                if (player.vy < 0) player.onGround = true;
+                player.vy = 0;
+            }
+
+            // Keep player safely inside world bounds
+            player.x = Math.max(0.5, Math.min(WORLD_X - 0.5, player.x));
+            player.z = Math.max(0.5, Math.min(WORLD_Z - 0.5, player.z));
+            if (player.y < 1) {
+                player.y = 12;
+                player.vy = 0;
+            }
+        }
+
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            // Update FPS counter twice per second
+            frameCount++;
+            fpsTimer += dt;
+            if (fpsTimer >= 0.5) {
+                fpsLabel.textContent = Math.round(frameCount / fpsTimer);
+                frameCount = 0;
+                fpsTimer = 0;
+            }
+
+            updatePhysics(dt);
+
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+            const proj = createPerspectiveMatrix(70 * Math.PI / 180, 1.0, 0.1, 60.0);
+            const eye = [player.x, player.y + player.eyeHeight, player.z];
+            const view = createViewMatrix(eye, player.yaw, player.pitch);
+
+            gl.uniformMatrix4fv(uProjLoc, false, proj);
+            gl.uniformMatrix4fv(uViewLoc, false, view);
+
+            gl.drawArrays(gl.TRIANGLES, 0, totalVertices);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
