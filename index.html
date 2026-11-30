@@ -82,7 +82,7 @@
         .hud-btn {
             pointer-events: auto;
             position: absolute;
-            background: rgba(18, 22, 30, 0.86);
+            background: rgba(18, 22, 30, 0.84);
             border: 1px solid rgba(255, 255, 255, 0.22);
             color: #f8fafc;
             border-radius: 10px;
@@ -106,7 +106,7 @@
             top: 6px;
             left: 6px;
             height: 28px;
-            background: rgba(18, 22, 30, 0.86);
+            background: rgba(18, 22, 30, 0.84);
             border: 1px solid rgba(255, 255, 255, 0.22);
             border-radius: 10px;
             display: flex;
@@ -206,7 +206,7 @@
             height: 26px;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.24);
-            background: rgba(18, 22, 30, 0.86);
+            background: rgba(18, 22, 30, 0.84);
         }
 
         #tilt-dot {
@@ -238,7 +238,7 @@
             width: 30px;
             height: 30px;
             border-radius: 9px;
-            background: rgba(18, 22, 30, 0.86);
+            background: rgba(18, 22, 30, 0.84);
             border: 1px solid rgba(56, 189, 248, 0.65);
             color: #38bdf8;
             font-size: 13px;
@@ -253,7 +253,7 @@
             top: 38px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(18, 22, 30, 0.86);
+            background: rgba(18, 22, 30, 0.84);
             border: 1px solid rgba(56, 189, 248, 0.5);
             color: #38bdf8;
             font-size: 9px;
@@ -505,20 +505,20 @@
         <!-- Launch & Gyroscope Permission Overlay -->
         <div id="launch-overlay">
             <div class="title-logo">WATCHCRAFT 1:1</div>
-            <div class="subtitle">Apple Watch SE Tile-GPU Engine &bull; 60 FPS<br>Multi-Layer Culling &bull; Sharp Shadows</div>
+            <div class="subtitle">Apple Watch SE Tile-GPU Engine &bull; 60 FPS<br>Time-Sliced Streaming &bull; Sharp Shadows</div>
             <button id="btn-start">PLAY (ENABLE TILT)</button>
             <button id="btn-new-world">NEW WORLD (RESET SAVE)</button>
             <div class="controls-hint">
                 <b>Tilt Wrist:</b> Walk &amp; Strafe &bull; <b>Drag:</b> Look<br>
                 <b>Tap:</b> Jump &bull; <b>Double-Tap:</b> Toggle Fly<br>
-                <b>Hold:</b> Break &bull; <b>Top-Right:</b> 36-Item Inventory
+                <b>Hold:</b> Break &bull; <b>Top-Right:</b> 37-Item Inventory
             </div>
         </div>
     </div>
 
     <script>
         // ==========================================
-        // 1. ENGINE CONSTANTS & MINECRAFT 0.9.5 BLOCK REGISTRY
+        // 1. ENGINE CONSTANTS & MINECRAFT 0.9.5 BLOCK REGISTRY (37 BLOCKS)
         // ==========================================
         const CHUNK_SIZE = 16;
         const WORLD_H = 24;
@@ -658,15 +658,16 @@
             [BLOCKS.BEDROCK]: { name: 'Bedrock', top: TILES.BEDROCK, side: TILES.BEDROCK, bot: TILES.BEDROCK }
         };
 
-        const PLACEABLE_BLOCKS = [
+        // All 37 Minecraft PE 0.9.5-era blocks in Creative Inventory
+        const INVENTORY_BLOCKS = [
             BLOCKS.GRASS, BLOCKS.DIRT, BLOCKS.STONE, BLOCKS.COBBLESTONE, BLOCKS.MOSSY_COBBLE,
             BLOCKS.GRANITE, BLOCKS.POLISHED_GRANITE, BLOCKS.ANDESITE, BLOCKS.POLISHED_ANDESITE, BLOCKS.DIORITE,
             BLOCKS.POLISHED_DIORITE, BLOCKS.OAK_LOG, BLOCKS.OAK_PLANKS, BLOCKS.BIRCH_LOG, BLOCKS.BIRCH_PLANKS,
-            BLOCKS.LEAVES, BLOCKS.SAND, BLOCKS.SANDSTONE, BLOCKS.GRAVEL, BLOCKS.BRICK,
-            BLOCKS.STONE_BRICKS, BLOCKS.BOOKSHELF, BLOCKS.CRAFTING_TABLE, BLOCKS.GLASS, BLOCKS.TORCH,
-            BLOCKS.WATER, BLOCKS.COAL_ORE, BLOCKS.IRON_ORE, BLOCKS.GOLD_ORE, BLOCKS.REDSTONE_ORE,
-            BLOCKS.LAPIS_ORE, BLOCKS.EMERALD_ORE, BLOCKS.DIAMOND_ORE, BLOCKS.OBSIDIAN, BLOCKS.GLOWSTONE,
-            BLOCKS.TNT
+            BLOCKS.LEAVES, BLOCKS.SAND, BLOCKS.SANDSTONE, BLOCKS.GRAVEL, BLOCKS.GLASS,
+            BLOCKS.BRICK, BLOCKS.STONE_BRICKS, BLOCKS.BOOKSHELF, BLOCKS.CRAFTING_TABLE, BLOCKS.COAL_ORE,
+            BLOCKS.IRON_ORE, BLOCKS.GOLD_ORE, BLOCKS.REDSTONE_ORE, BLOCKS.LAPIS_ORE, BLOCKS.EMERALD_ORE,
+            BLOCKS.DIAMOND_ORE, BLOCKS.OBSIDIAN, BLOCKS.BEDROCK, BLOCKS.GLOWSTONE, BLOCKS.TNT,
+            BLOCKS.TORCH, BLOCKS.WATER
         ];
 
         const GLOW_BLOCKS = {
@@ -693,7 +694,7 @@
         }
 
         // ==========================================
-        // 2. PROCEDURAL 8x8 PIXEL-ART TEXTURE ATLAS
+        // 2. PROCEDURAL 8x8 PIXEL-ART TEXTURE ATLAS (16x16 PER TILE)
         // ==========================================
         function createTextureAtlas() {
             const c = document.createElement('canvas');
@@ -935,7 +936,7 @@
         function resizeCanvas() {
             const frame = document.getElementById('watch-frame');
             const rect = frame.getBoundingClientRect();
-            const size = Math.max(128, Math.floor(rect.width)); // 1.0x native pixel ratio
+            const size = Math.max(128, Math.floor(rect.width)); // Locked 1.0x native pixel ratio
             if (canvas.width !== size || canvas.height !== size) {
                 canvas.width = size;
                 canvas.height = size;
@@ -945,7 +946,7 @@
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
-        // Compact 6-float vertex stride: aPos(3), aUV(2), aShadeData(1 = normalIdx * 2.0 + light)
+        // Compact 6-float vertex stride: aPos(3), aUV(2), aShadeData(1 = normalIdx * 2.0 + ao)
         const VS_SOURCE = `
             attribute vec3 aPos;
             attribute vec2 aUV;
@@ -966,8 +967,7 @@
             }
         `;
 
-        // Apple Tile-GPU Optimized mediump Fragment Shader:
-        // Decodes normal index (0..5) + AO, 8-step sharp diagonal shadow ray-march, 4 closest point lights
+        // Mediump Fragment Shader with Backface Early Exit, 8-Step Diagonal Ray-March & 4 Point Lights
         const FS_SOURCE = `
             precision mediump float;
 
@@ -1259,16 +1259,37 @@
 
         let windowOriginCX = 0;
         let windowOriginCZ = 0;
+        let worldTexDirty = false;
+        let pendingWinCenterCX = 0;
+        let pendingWinCenterCZ = 0;
 
         // ==========================================
-        // 4. DETERMINISTIC NOISE, INFINITE CHUNKS & 3D CAVES
+        // 4. DETERMINISTIC NOISE, INFINITE CHUNKS & VBO RECYCLING POOL
         // ==========================================
         const chunkMap = new Map();
         const chunkGpuBuffers = new Map();
+        const freeVboPool = []; // Recycled WebGLBuffers to avoid gl.deleteBuffer driver stalls
         const modifiedChunkKeys = new Set();
         const pendingSaveChunkKeys = new Set();
-        const pendingChunkBuildQueue = [];
-        const pendingChunkBuildSet = new Set();
+
+        // 1-Task-Per-Frame Time-Sliced Pipeline Queues
+        const terrainGenQueue = [];
+        const terrainGenSet = new Set();
+        const chunkMeshQueue = [];
+        const chunkMeshSet = new Set();
+
+        function acquireVbo() {
+            return freeVboPool.length > 0 ? freeVboPool.pop() : gl.createBuffer();
+        }
+
+        function releaseVbo(vbo) {
+            if (!vbo) return;
+            if (freeVboPool.length < 18) {
+                freeVboPool.push(vbo);
+            } else {
+                gl.deleteBuffer(vbo);
+            }
+        }
 
         function chunkKey(cx, cz) {
             return `${cx},${cz}`;
@@ -1602,7 +1623,6 @@
             chunk.blocks[idx] = id;
             chunk.meta[idx] = metaVal;
 
-            // Update surfaceY if digging down from surface so cave culling opens immediately
             const surfIdx = lz * CHUNK_SIZE + lx;
             if (id === BLOCKS.AIR && wy <= chunk.surfaceY[surfIdx]) {
                 chunk.surfaceY[surfIdx] = Math.max(1, wy - 1);
@@ -1702,7 +1722,6 @@
         // ==========================================
         // 6. MULTI-LAYER CULLING & 6-FLOAT COMPACT CHUNK MESHER
         // ==========================================
-        // 6 floats per vertex: x, y, z, u, v, shadeData (normalIdx * 2.0 + ao)
         const VERTEX_FLOATS = 6;
         const MESH_SCRATCH = new Float32Array(196608);
         const QUAD_UVS = [
@@ -1710,7 +1729,6 @@
             [0, 1], [1, 0], [0, 0]
         ];
 
-        // Counter-Clockwise (CCW) front-facing winding order for hardware gl.CULL_FACE
         const FACES = [
             { // 0: +Y (Top)
                 dir: [0, 1, 0],
@@ -1830,15 +1848,13 @@
             return cursor;
         }
 
-        // Sealed Underground Cave Culling: skips meshing sealed subterranean pockets while player is above ground
         let playerUndergroundMode = false;
 
-        function isCaveAirVisible(chunk, lx, y, lz, wx, wz) {
+        function isCaveAirVisible(chunk, lx, y, lz) {
             if (playerUndergroundMode) return true;
-            if (chunk.cx === 0 && chunk.cz === 0 && lx >= 10 && lz >= 8) return true; // Keep spawn ravine open
+            if (chunk.cx === 0 && chunk.cz === 0 && lx >= 10 && lz >= 8) return true;
             const surfY = chunk.surfaceY[lz * CHUNK_SIZE + lx];
-            if (y >= surfY - 2) return true;
-            return false;
+            return y >= surfY - 2;
         }
 
         function rebuildChunkMesh(cx, cz) {
@@ -1853,7 +1869,7 @@
             const baseWX = cx * CHUNK_SIZE;
             const baseWZ = cz * CHUNK_SIZE;
 
-            for (let y = 1; y < WORLD_H; y++) { // Skip y=0 underside bedrock faces
+            for (let y = 1; y < WORLD_H; y++) {
                 for (let lz = 0; lz < CHUNK_SIZE; lz++) {
                     const wz = baseWZ + lz;
                     for (let lx = 0; lx < CHUNK_SIZE; lx++) {
@@ -1910,7 +1926,7 @@
                                 }
                             } else {
                                 if (nb === BLOCKS.AIR) {
-                                    if (!isCaveAirVisible(chunk, lx, y, lz, wx, wz)) continue;
+                                    if (!isCaveAirVisible(chunk, lx, y, lz)) continue;
                                 } else if (nb !== BLOCKS.TORCH && nb !== BLOCKS.WATER &&
                                     !(nb === BLOCKS.GLASS && id !== BLOCKS.GLASS) &&
                                     !(nb === BLOCKS.LEAVES && id !== BLOCKS.LEAVES)) {
@@ -1967,7 +1983,7 @@
 
             let entry = chunkGpuBuffers.get(key);
             if (!entry) {
-                entry = { vbo: gl.createBuffer(), vertexCount: 0 };
+                entry = { vbo: acquireVbo(), vertexCount: 0 };
                 chunkGpuBuffers.set(key, entry);
             }
             entry.vertexCount = cursor / VERTEX_FLOATS;
@@ -1975,7 +1991,9 @@
             gl.bufferData(gl.ARRAY_BUFFER, MESH_SCRATCH.subarray(0, cursor), gl.STATIC_DRAW);
         }
 
-        // Budgeted 3x3 Chunk Streaming + Cave-Altitude Mesh Toggle + Explicit VRAM Cleanup
+        // ==========================================
+        // 7. 1-TASK-PER-FRAME TIME-SLICED CHUNK PIPELINE
+        // ==========================================
         let lastCenterCX = null;
         let lastCenterCZ = null;
 
@@ -1988,7 +2006,15 @@
                 playerUndergroundMode = nowUnderground;
                 for (let dz = -ACTIVE_RADIUS; dz <= ACTIVE_RADIUS; dz++) {
                     for (let dx = -ACTIVE_RADIUS; dx <= ACTIVE_RADIUS; dx++) {
-                        rebuildChunkMesh(ccx + dx, ccz + dz);
+                        const rcx = ccx + dx;
+                        const rcz = ccz + dz;
+                        const rkey = chunkKey(rcx, rcz);
+                        if (immediate) {
+                            rebuildChunkMesh(rcx, rcz);
+                        } else if (!chunkMeshSet.has(rkey)) {
+                            chunkMeshSet.add(rkey);
+                            chunkMeshQueue.push([rcx, rcz]);
+                        }
                     }
                 }
             }
@@ -1996,9 +2022,21 @@
             if (ccx === lastCenterCX && ccz === lastCenterCZ && !immediate) return;
             lastCenterCX = ccx;
             lastCenterCZ = ccz;
-
-            syncSlidingWindowToGPU(ccx, ccz);
             lightsDirty = true;
+
+            if (immediate) {
+                for (let dz = -ACTIVE_RADIUS; dz <= ACTIVE_RADIUS; dz++) {
+                    for (let dx = -ACTIVE_RADIUS; dx <= ACTIVE_RADIUS; dx++) {
+                        generateChunk(ccx + dx, ccz + dz);
+                    }
+                }
+                syncSlidingWindowToGPU(ccx, ccz);
+                worldTexDirty = false;
+            } else {
+                pendingWinCenterCX = ccx;
+                pendingWinCenterCZ = ccz;
+                worldTexDirty = true;
+            }
 
             const neededKeys = new Set();
             for (let dz = -ACTIVE_RADIUS; dz <= ACTIVE_RADIUS; dz++) {
@@ -2008,21 +2046,27 @@
                     const key = chunkKey(cx, cz);
                     neededKeys.add(key);
 
-                    generateChunk(cx, cz);
-                    if (!chunkGpuBuffers.has(key)) {
-                        if (immediate) {
-                            rebuildChunkMesh(cx, cz);
-                        } else if (!pendingChunkBuildSet.has(key)) {
-                            pendingChunkBuildSet.add(key);
-                            pendingChunkBuildQueue.push([cx, cz]);
+                    if (immediate) {
+                        generateChunk(cx, cz);
+                        if (!chunkGpuBuffers.has(key)) rebuildChunkMesh(cx, cz);
+                    } else {
+                        if (!chunkMap.has(key)) {
+                            if (!terrainGenSet.has(key)) {
+                                terrainGenSet.add(key);
+                                terrainGenQueue.push([cx, cz]);
+                            }
+                        } else if (!chunkGpuBuffers.has(key) && !chunkMeshSet.has(key)) {
+                            chunkMeshSet.add(key);
+                            chunkMeshQueue.push([cx, cz]);
                         }
                     }
                 }
             }
 
+            // Recycle outgoing VBOs into freeVboPool without triggering driver stalls
             for (const [key, entry] of chunkGpuBuffers.entries()) {
                 if (!neededKeys.has(key)) {
-                    gl.deleteBuffer(entry.vbo);
+                    releaseVbo(entry.vbo);
                     chunkGpuBuffers.delete(key);
                     if (!modifiedChunkKeys.has(key)) {
                         chunkMap.delete(key);
@@ -2031,21 +2075,43 @@
             }
         }
 
-        function processBudgetedChunkQueue(maxPerFrame = 1) {
-            let built = 0;
-            while (pendingChunkBuildQueue.length > 0 && built < maxPerFrame) {
-                const [cx, cz] = pendingChunkBuildQueue.shift();
+        // Executes at most ONE lightweight pipeline step per frame (<3ms) to eliminate micro-stutters
+        function processFrameWorkBudget() {
+            // Priority 1: Generate 1 queued chunk's terrain/cave data
+            while (terrainGenQueue.length > 0) {
+                const [cx, cz] = terrainGenQueue.shift();
                 const key = chunkKey(cx, cz);
-                pendingChunkBuildSet.delete(key);
+                terrainGenSet.delete(key);
+                if (Math.abs(cx - lastCenterCX) <= ACTIVE_RADIUS && Math.abs(cz - lastCenterCZ) <= ACTIVE_RADIUS) {
+                    generateChunk(cx, cz);
+                    if (!chunkMeshSet.has(key)) {
+                        chunkMeshSet.add(key);
+                        chunkMeshQueue.push([cx, cz]);
+                    }
+                    return; // Budget spent for this frame
+                }
+            }
+
+            // Priority 2: Build 1 queued chunk's face mesh
+            while (chunkMeshQueue.length > 0) {
+                const [cx, cz] = chunkMeshQueue.shift();
+                const key = chunkKey(cx, cz);
+                chunkMeshSet.delete(key);
                 if (Math.abs(cx - lastCenterCX) <= ACTIVE_RADIUS && Math.abs(cz - lastCenterCZ) <= ACTIVE_RADIUS) {
                     rebuildChunkMesh(cx, cz);
-                    built++;
+                    return; // Budget spent for this frame
                 }
+            }
+
+            // Priority 3: Upload sliding GPU shadow occupancy window once terrain is ready
+            if (worldTexDirty) {
+                worldTexDirty = false;
+                syncSlidingWindowToGPU(pendingWinCenterCX, pendingWinCenterCZ);
             }
         }
 
         // ==========================================
-        // 7. ASYNCHRONOUS PERSISTENT WORLD SAVING (IndexedDB + localStorage)
+        // 8. ZERO-CLONE STAGGERED PERSISTENT WORLD SAVING (IndexedDB + localStorage)
         // ==========================================
         const DB_NAME = 'watchcraft_db';
         const STORE_NAME = 'world_save';
@@ -2104,7 +2170,7 @@
             }, 2500);
         }
 
-        async function flushWorldSave() {
+        async function flushWorldSave(immediateSync = false) {
             if (!gameStarted) return;
             clearTimeout(autoSaveTimer);
 
@@ -2127,6 +2193,7 @@
                     const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
                     const store = tx.objectStore(STORE_NAME);
                     store.put(metaPayload, 'meta');
+                    // Pass existing Uint8Array views directly (zero cloning / zero GC spikes)
                     for (const key of pendingSaveChunkKeys) {
                         const ch = chunkMap.get(key);
                         if (ch) {
@@ -2146,24 +2213,54 @@
                 } catch (_) {}
             }
 
+            // Staggered localStorage fallback serialization (1 chunk per 16ms slice)
             try {
+                const keys = Array.from(modifiedChunkKeys);
                 const chunksObj = {};
-                for (const key of modifiedChunkKeys) {
-                    const ch = chunkMap.get(key);
-                    if (ch) {
-                        chunksObj[key] = {
-                            cx: ch.cx,
-                            cz: ch.cz,
-                            b: uint8ToBase64(ch.blocks),
-                            m: uint8ToBase64(ch.meta),
-                            s: uint8ToBase64(ch.surfaceY)
-                        };
+                let idx = 0;
+
+                const writeFallback = () => {
+                    localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify({ meta: metaPayload, chunks: chunksObj }));
+                    pendingSaveChunkKeys.clear();
+                    hasExistingSave = true;
+                    flashSaveIndicator();
+                };
+
+                if (immediateSync || keys.length === 0) {
+                    for (const key of keys) {
+                        const ch = chunkMap.get(key);
+                        if (ch) {
+                            chunksObj[key] = {
+                                cx: ch.cx,
+                                cz: ch.cz,
+                                b: uint8ToBase64(ch.blocks),
+                                m: uint8ToBase64(ch.meta),
+                                s: uint8ToBase64(ch.surfaceY)
+                            };
+                        }
                     }
+                    writeFallback();
+                } else {
+                    const stepSlice = () => {
+                        if (idx >= keys.length) {
+                            writeFallback();
+                            return;
+                        }
+                        const key = keys[idx++];
+                        const ch = chunkMap.get(key);
+                        if (ch) {
+                            chunksObj[key] = {
+                                cx: ch.cx,
+                                cz: ch.cz,
+                                b: uint8ToBase64(ch.blocks),
+                                m: uint8ToBase64(ch.meta),
+                                s: uint8ToBase64(ch.surfaceY)
+                            };
+                        }
+                        setTimeout(stepSlice, 16);
+                    };
+                    setTimeout(stepSlice, 16);
                 }
-                localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify({ meta: metaPayload, chunks: chunksObj }));
-                pendingSaveChunkKeys.clear();
-                hasExistingSave = true;
-                flashSaveIndicator();
             } catch (_) {}
         }
 
@@ -2258,6 +2355,10 @@
             modifiedChunkKeys.clear();
             pendingSaveChunkKeys.clear();
             activeWaterCells.clear();
+            terrainGenQueue.length = 0;
+            terrainGenSet.clear();
+            chunkMeshQueue.length = 0;
+            chunkMeshSet.clear();
 
             if (!dbInstance) dbInstance = await openSaveDB();
             if (dbInstance) {
@@ -2269,7 +2370,7 @@
             try { localStorage.removeItem(LS_FALLBACK_KEY); } catch (_) {}
 
             for (const entry of chunkGpuBuffers.values()) {
-                gl.deleteBuffer(entry.vbo);
+                releaseVbo(entry.vbo);
             }
             chunkGpuBuffers.clear();
             chunkMap.clear();
@@ -2297,12 +2398,12 @@
         }
 
         document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') flushWorldSave();
+            if (document.visibilityState === 'hidden') flushWorldSave(true);
         });
-        window.addEventListener('pagehide', () => flushWorldSave());
+        window.addEventListener('pagehide', () => flushWorldSave(true));
 
         // ==========================================
-        // 8. THROTTLED ORE & TORCH POINT LIGHT SCANNER (TOP 4 CLOSEST)
+        // 9. THROTTLED ORE & TORCH POINT LIGHT SCANNER (TOP 4 CLOSEST)
         // ==========================================
         const oreLightPosArr = new Float32Array(4 * 4);
         const oreLightColArr = new Float32Array(4 * 4);
@@ -2370,7 +2471,7 @@
         }
 
         // ==========================================
-        // 9. SINGLE-BATCH 3D BLOCK-BREAK PARTICLES (6-FLOAT STRIDE)
+        // 10. SINGLE-BATCH 3D BLOCK-BREAK PARTICLES (6-FLOAT STRIDE)
         // ==========================================
         const MAX_PARTICLES = 100;
         const particles = [];
@@ -2458,7 +2559,7 @@
         }
 
         // ==========================================
-        // 10. PLAYER STATE, RAYCAST & CREATIVE INVENTORY
+        // 11. PLAYER STATE, RAYCAST & CREATIVE INVENTORY (37 ITEMS)
         // ==========================================
         const player = {
             x: 8.5,
@@ -2524,7 +2625,7 @@
         function buildCreativeInventoryUI() {
             const grid = document.getElementById('creative-grid');
             grid.innerHTML = '';
-            for (const blockId of PLACEABLE_BLOCKS) {
+            for (const blockId of INVENTORY_BLOCKS) {
                 const slot = document.createElement('div');
                 slot.className = 'inv-slot';
                 slot.dataset.blockId = String(blockId);
@@ -2712,7 +2813,7 @@
         });
 
         // ==========================================
-        // 11. GYROSCOPE TILT-TO-WALK + TOUCH GESTURES + FLY MODE
+        // 12. GYROSCOPE TILT-TO-WALK + TOUCH GESTURES + FLY MODE
         // ==========================================
         let zeroBeta = null;
         let zeroGamma = null;
@@ -2924,7 +3025,7 @@
         canvas.addEventListener('pointercancel', endTouchGesture);
 
         // ==========================================
-        // 12. PHYSICS, AABB COLLISION & AUTO-STEP
+        // 13. PHYSICS, AABB COLLISION & AUTO-STEP
         // ==========================================
         function collidesAt(px, py, pz) {
             const halfW = 0.28;
@@ -3027,7 +3128,7 @@
         }
 
         // ==========================================
-        // 13. MATRIX MATH, FRUSTUM CULLING & CELESTIAL CYCLE
+        // 14. MATRIX MATH, FRUSTUM CULLING & CELESTIAL CYCLE
         // ==========================================
         function mat4Perspective(fovRad, aspect, near, far) {
             const f = 1.0 / Math.tan(fovRad * 0.5);
@@ -3153,7 +3254,7 @@
         }
 
         // ==========================================
-        // 14. MAIN 60 FPS RENDER LOOP (EARLY-Z TERRAIN FIRST, SKY LAST)
+        // 15. ANTI-STUTTER 60 FPS RENDER LOOP (CLAMPED DT <= 0.033s)
         // ==========================================
         const fpsLabel = document.getElementById('fps-label');
         const btnTime = document.getElementById('btn-time');
@@ -3162,11 +3263,12 @@
         let fpsTimer = 0;
 
         function renderLoop(now) {
-            const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+            const rawDt = Math.max(0.001, (now - lastFrameTime) / 1000);
             lastFrameTime = now;
+            const dt = Math.min(0.033, rawDt); // Clamped physics timestep prevents movement lurches
 
             fpsFrames++;
-            fpsTimer += dt;
+            fpsTimer += rawDt;
             if (fpsTimer >= 0.5) {
                 fpsLabel.textContent = String(Math.round(fpsFrames / fpsTimer));
                 fpsFrames = 0;
@@ -3181,7 +3283,7 @@
                 dayTime = (dayTime + dt / DAY_CYCLE_SECONDS) % 1.0;
                 stepWaterSimulation(dt);
                 ensureActiveChunks(false);
-                processBudgetedChunkQueue(1);
+                processFrameWorkBudget(); // Executes at most 1 lightweight chunk/GPU task per frame
                 refreshActiveLightSources(false);
             }
 
