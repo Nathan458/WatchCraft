@@ -2,11 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <!-- viewport-fit=cover ensures edge-to-edge rendering on Apple Watch SE (A2725) -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>WatchCraft 1:1</title>
     <style>
-        /* Reset & strict watchOS WebKit lock to prevent rubber-band scrolling or accidental zoom */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -21,23 +19,22 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #0b0e14;
+            background-color: #000000;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
-        /* Strict 1:1 Square Viewport Container scaled to fill the shortest screen edge */
+        /* Strict 1:1 Square Viewport scaled to shortest edge */
         #watch-frame {
             position: relative;
             width: min(100vw, 100vh);
             height: min(100vw, 100vh);
             aspect-ratio: 1 / 1;
-            background: #1a202c;
+            background: #0b0e14;
             overflow: hidden;
-            border-radius: 18px;
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
         }
 
         canvas {
@@ -46,7 +43,7 @@
             height: 100%;
         }
 
-        /* Minimalist HUD Layer */
+        /* Minimalist Hardware-Composited HUD (Zero backdrop-filter) */
         #hud {
             position: absolute;
             inset: 0;
@@ -54,7 +51,6 @@
             display: none;
         }
 
-        /* Center Crosshair + Radial Hold-to-Break Progress Ring */
         #crosshair-wrap {
             position: absolute;
             top: 50%;
@@ -72,7 +68,7 @@
             height: 4px;
             background: rgba(255, 255, 255, 0.92);
             border-radius: 50%;
-            box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+            box-shadow: 0 0 3px rgba(0, 0, 0, 0.95);
         }
 
         #break-ring {
@@ -83,13 +79,10 @@
             transition: opacity 0.08s ease;
         }
 
-        /* Compact Watch Corner Controls */
         .hud-btn {
             pointer-events: auto;
             position: absolute;
-            background: rgba(15, 20, 28, 0.72);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
+            background: rgba(18, 22, 30, 0.84);
             border: 1px solid rgba(255, 255, 255, 0.22);
             color: #f8fafc;
             border-radius: 10px;
@@ -103,17 +96,17 @@
 
         .hud-btn:active {
             transform: scale(0.92);
-            background: rgba(45, 55, 72, 0.9);
+            background: rgba(45, 55, 72, 0.92);
         }
 
-        /* Top-Left: Recalibrate Neutral Wrist Angle + FPS + Coords + Save Pulse */
+        /* Top-Left: Calibrate Gyro + Save Indicator + FPS */
         #btn-calibrate {
             top: 6px;
             left: 6px;
             height: 28px;
-            padding: 0 7px;
-            font-size: 10px;
-            gap: 4px;
+            padding: 0 8px;
+            font-size: 11px;
+            gap: 5px;
         }
 
         #save-dot {
@@ -126,7 +119,7 @@
             transition: opacity 0.25s ease;
         }
 
-        /* Top-Center: Quick Time-of-Day Skip Button */
+        /* Top-Center: Quick Time Skip */
         #btn-time {
             top: 6px;
             left: 50%;
@@ -140,7 +133,7 @@
             transform: translateX(-50%) scale(0.92);
         }
 
-        /* Top-Right: Active Block Preview -> Opens Creative Inventory */
+        /* Top-Right: Active Block Swatch -> Creative Inventory */
         #btn-block {
             top: 6px;
             right: 6px;
@@ -153,11 +146,11 @@
             width: 100%;
             height: 100%;
             border-radius: 5px;
-            border: 1px solid rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(0, 0, 0, 0.65);
             image-rendering: pixelated;
         }
 
-        /* Bottom-Right: Place Block Button */
+        /* Bottom-Right: Place Block */
         #btn-place {
             bottom: 8px;
             right: 8px;
@@ -165,12 +158,11 @@
             height: 36px;
             border-radius: 12px;
             font-size: 20px;
-            background: rgba(34, 197, 94, 0.84);
+            background: rgba(34, 197, 94, 0.86);
             border-color: rgba(187, 247, 208, 0.55);
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
         }
 
-        /* Bottom-Left: Subtle Tilt Joystick Visual Feedback */
+        /* Bottom-Left: GPU-Accelerated Tilt Indicator */
         #tilt-indicator {
             position: absolute;
             bottom: 10px;
@@ -179,7 +171,7 @@
             height: 26px;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.24);
-            background: rgba(15, 20, 28, 0.52);
+            background: rgba(18, 22, 30, 0.84);
         }
 
         #tilt-dot {
@@ -192,9 +184,10 @@
             border-radius: 50%;
             background: #38bdf8;
             box-shadow: 0 0 5px #38bdf8;
+            will-change: transform;
         }
 
-        /* Fly Mode Altitude Controls (Shown only when flying) */
+        /* Fly Mode Altitude Controls */
         #fly-controls {
             position: absolute;
             right: 8px;
@@ -210,9 +203,9 @@
             width: 30px;
             height: 30px;
             border-radius: 9px;
-            background: rgba(56, 189, 248, 0.78);
-            border: 1px solid rgba(186, 230, 253, 0.6);
-            color: #fff;
+            background: rgba(18, 22, 30, 0.84);
+            border: 1px solid rgba(56, 189, 248, 0.65);
+            color: #38bdf8;
             font-size: 13px;
             font-weight: 800;
             display: flex;
@@ -225,8 +218,9 @@
             top: 38px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(14, 165, 233, 0.82);
-            color: #fff;
+            background: rgba(18, 22, 30, 0.84);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #38bdf8;
             font-size: 9px;
             font-weight: 800;
             letter-spacing: 0.5px;
@@ -235,13 +229,12 @@
             display: none;
         }
 
-        /* Toast Banner for Feedback */
         #toast {
             position: absolute;
             bottom: 48px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.88);
+            background: rgba(18, 22, 30, 0.9);
             color: #f1f5f9;
             font-size: 10px;
             font-weight: 600;
@@ -253,13 +246,11 @@
             transition: opacity 0.2s ease;
         }
 
-        /* Scrollable 5-Column Creative Inventory Overlay */
+        /* Scrollable 5-Column Creative Inventory Modal */
         #creative-modal {
             position: absolute;
             inset: 6px;
-            background: rgba(12, 16, 24, 0.94);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
+            background: rgba(14, 18, 26, 0.96);
             border: 1px solid rgba(255, 255, 255, 0.22);
             border-radius: 14px;
             display: none;
@@ -274,7 +265,7 @@
             align-items: center;
             justify-content: space-between;
             padding: 6px 8px;
-            background: rgba(30, 41, 59, 0.85);
+            background: rgba(24, 30, 42, 0.95);
             border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         }
 
@@ -293,7 +284,7 @@
             height: 22px;
             border-radius: 6px;
             border: 1px solid rgba(255, 255, 255, 0.2);
-            background: rgba(239, 68, 68, 0.78);
+            background: rgba(239, 68, 68, 0.85);
             color: #fff;
             font-size: 11px;
             font-weight: 800;
@@ -318,7 +309,7 @@
         .inv-slot {
             aspect-ratio: 1 / 1;
             border-radius: 7px;
-            background: rgba(30, 41, 59, 0.75);
+            background: rgba(26, 33, 46, 0.9);
             border: 1.5px solid rgba(255, 255, 255, 0.14);
             padding: 3px;
             display: flex;
@@ -330,7 +321,6 @@
         .inv-slot.active {
             border-color: #4ade80;
             background: rgba(34, 197, 94, 0.25);
-            box-shadow: 0 0 6px rgba(74, 222, 128, 0.55);
         }
 
         .inv-slot canvas {
@@ -340,11 +330,11 @@
             image-rendering: pixelated;
         }
 
-        /* Launch & Gyroscope Permission Screen */
+        /* Launch & Gyroscope Permission Overlay */
         #launch-overlay {
             position: absolute;
             inset: 0;
-            background: linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(9, 13, 22, 0.98));
+            background: linear-gradient(160deg, #0f172a, #090d16);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -359,7 +349,6 @@
             font-weight: 900;
             letter-spacing: 0.6px;
             color: #4ade80;
-            text-shadow: 0 2px 8px rgba(74, 222, 128, 0.35);
             margin-bottom: 3px;
         }
 
@@ -373,7 +362,7 @@
         #btn-start {
             pointer-events: auto;
             width: 88%;
-            padding: 10px 10px;
+            padding: 10px;
             border-radius: 12px;
             border: none;
             background: linear-gradient(135deg, #22c55e, #16a34a);
@@ -381,7 +370,6 @@
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 0.4px;
-            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.42);
             cursor: pointer;
             margin-bottom: 7px;
         }
@@ -415,7 +403,7 @@
             font-size: 8.5px;
             color: #cbd5e1;
             line-height: 1.35;
-            background: rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.06);
             padding: 6px 8px;
             border-radius: 9px;
             width: 92%;
@@ -432,22 +420,18 @@
 
         <!-- Minimalist HUD -->
         <div id="hud">
-            <!-- Top-Left: Recalibrate Neutral Wrist Angle + FPS + Coords + Save Pulse -->
-            <button id="btn-calibrate" class="hud-btn" title="Recalibrate Tilt Zero-Point">
-                <span>⌖</span><span id="fps-label">60</span><span id="coords-label">8,12</span><span id="save-dot"></span>
+            <button id="btn-calibrate" class="hud-btn" title="Recalibrate Neutral Wrist Tilt">
+                <span>⌖</span><span id="save-dot"></span><span id="fps-label">60</span>
             </button>
 
-            <!-- Top-Center: Quick Time-of-Day Skip Button -->
             <button id="btn-time" class="hud-btn" title="Skip Time of Day">☀</button>
 
-            <!-- Top-Right: Active Block Preview -> Opens Creative Inventory -->
             <button id="btn-block" class="hud-btn" title="Open Creative Inventory">
                 <canvas id="block-swatch" width="16" height="16"></canvas>
             </button>
 
             <div id="fly-badge">FLY MODE</div>
 
-            <!-- Center Crosshair & Hold Progress -->
             <div id="crosshair-wrap">
                 <svg id="break-ring" viewBox="0 0 28 28">
                     <circle cx="14" cy="14" r="11" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2.5"></circle>
@@ -457,25 +441,21 @@
                 <div id="crosshair-dot"></div>
             </div>
 
-            <!-- Fly Altitude Buttons -->
             <div id="fly-controls">
                 <button id="btn-fly-up" class="fly-btn">▲</button>
                 <button id="btn-fly-down" class="fly-btn">▼</button>
             </div>
 
-            <!-- Tilt Feedback Dot -->
             <div id="tilt-indicator">
                 <div id="tilt-dot"></div>
             </div>
 
-            <!-- Bottom-Right Place Block Button -->
             <button id="btn-place" class="hud-btn">+</button>
 
-            <!-- Status Toast -->
             <div id="toast"></div>
         </div>
 
-        <!-- Scrollable 5-Column Creative Inventory Overlay -->
+        <!-- Scrollable 5-Column Creative Inventory Modal -->
         <div id="creative-modal">
             <div id="creative-header">
                 <span id="creative-title">Grass Block</span>
@@ -484,10 +464,10 @@
             <div id="creative-grid"></div>
         </div>
 
-        <!-- Launch & Gyroscope Permission Screen -->
+        <!-- Launch & Gyroscope Permission Overlay -->
         <div id="launch-overlay">
             <div class="title-logo">WATCHCRAFT 1:1</div>
-            <div class="subtitle">Minecraft 0.9.5 Creative &bull; Persistent Saves<br>Razor-Sharp GPU Shadows &bull; Apple Watch</div>
+            <div class="subtitle">Apple Watch SE Optimized &bull; 60 FPS WebGL<br>Razor-Sharp GPU Shadows &bull; Auto-Save</div>
             <button id="btn-start">PLAY (ENABLE TILT)</button>
             <button id="btn-new-world">NEW WORLD (RESET SAVE)</button>
             <div class="controls-hint">
@@ -500,13 +480,13 @@
 
     <script>
         // ==========================================
-        // 1. ENGINE CONSTANTS & BLOCK REGISTRY (MC 0.9.5 + TORCH + WATER)
+        // 1. ENGINE CONSTANTS & BLOCK REGISTRY (37 BLOCKS)
         // ==========================================
         const CHUNK_SIZE = 16;
         const WORLD_H = 24;
-        const ACTIVE_RADIUS = 2; // 5x5 active chunks (80x24x80 sliding window)
+        const ACTIVE_RADIUS = 1; // 3x3 active chunks (48x24x48 sliding window)
         const WINDOW_CHUNKS = ACTIVE_RADIUS * 2 + 1;
-        const WINDOW_SIZE = WINDOW_CHUNKS * CHUNK_SIZE; // 80
+        const WINDOW_SIZE = WINDOW_CHUNKS * CHUNK_SIZE; // 48
         const ATLAS_COLS = 8;
         const ATLAS_ROWS = 8;
         const TILE_PX = 16;
@@ -552,7 +532,6 @@
             BEDROCK: 37
         };
 
-        // Texture atlas tile indices (0..63 on 8x8 grid)
         const TILES = {
             GRASS_TOP: 0,
             GRASS_SIDE: 1,
@@ -637,11 +616,11 @@
             [BLOCKS.GLOWSTONE]: { name: 'Glowstone', top: TILES.GLOWSTONE, side: TILES.GLOWSTONE, bot: TILES.GLOWSTONE },
             [BLOCKS.TNT]: { name: 'TNT', top: TILES.TNT_TOP, side: TILES.TNT_SIDE, bot: TILES.TNT_TOP },
             [BLOCKS.TORCH]: { name: 'Torch', top: TILES.TORCH_TOP, side: TILES.TORCH_SIDE, bot: TILES.TORCH_SIDE },
-            [BLOCKS.WATER]: { name: 'Water Bucket', top: TILES.WATER, side: TILES.WATER, bot: TILES.WATER },
+            [BLOCKS.WATER]: { name: 'Water', top: TILES.WATER, side: TILES.WATER, bot: TILES.WATER },
             [BLOCKS.BEDROCK]: { name: 'Bedrock', top: TILES.BEDROCK, side: TILES.BEDROCK, bot: TILES.BEDROCK }
         };
 
-        // 36 Placeable Blocks for the Creative Inventory
+        // 36 Placeable Blocks in the Creative Inventory
         const PLACEABLE_BLOCKS = [
             BLOCKS.GRASS, BLOCKS.DIRT, BLOCKS.STONE, BLOCKS.COBBLESTONE, BLOCKS.MOSSY_COBBLE,
             BLOCKS.GRANITE, BLOCKS.POLISHED_GRANITE, BLOCKS.ANDESITE, BLOCKS.POLISHED_ANDESITE, BLOCKS.DIORITE,
@@ -653,9 +632,9 @@
             BLOCKS.TNT
         ];
 
-        // Glowing Block Light Emissions (R, G, B, Intensity)
+        // Glowing Light Emissions (R, G, B, Intensity)
         const GLOW_BLOCKS = {
-            [BLOCKS.TORCH]: [1.0, 0.72, 0.32, 1.35],
+            [BLOCKS.TORCH]: [1.0, 0.74, 0.34, 1.38],
             [BLOCKS.GLOWSTONE]: [1.0, 0.86, 0.48, 1.30],
             [BLOCKS.DIAMOND_ORE]: [0.28, 0.92, 1.0, 1.05],
             [BLOCKS.GOLD_ORE]: [1.0, 0.80, 0.25, 0.90],
@@ -702,73 +681,60 @@
                 }
             }
 
-            // Grass Top
             drawTile(TILES.GRASS_TOP, (x, y, r) => r < 0.35 ? '#4ca638' : (r < 0.75 ? '#5cb844' : '#6bc752'));
-            // Grass Side
             drawTile(TILES.GRASS_SIDE, (x, y, r) => {
                 const edge = 3 + Math.floor(rand(x, 0, 99) * 3);
                 if (y < edge) return r < 0.4 ? '#4ca638' : '#5cb844';
                 return r < 0.3 ? '#6e4b30' : (r < 0.75 ? '#825a3c' : '#946847');
             });
-            // Dirt
             drawTile(TILES.DIRT, (x, y, r) => r < 0.25 ? '#6e4b30' : (r < 0.7 ? '#825a3c' : '#946847'));
-            // Stone
             drawTile(TILES.STONE, (x, y, r) => {
                 const band = ((x + y * 2) % 5 === 0) ? -10 : 0;
                 const v = 126 + band + Math.floor((r - 0.5) * 24);
                 return `rgb(${v},${v},${v + 2})`;
             });
-            // Cobblestone
             drawTile(TILES.COBBLESTONE, (x, y, r) => {
                 const mortar = (x % 5 === 0 && y % 4 < 3) || (y % 4 === 0 && (x + 2) % 5 < 4);
                 const v = mortar ? 82 + Math.floor(r * 16) : 118 + Math.floor(r * 34);
                 return `rgb(${v},${v},${v})`;
             });
-            // Mossy Cobblestone
             drawTile(TILES.MOSSY_COBBLE, (x, y, r) => {
                 const mortar = (x % 5 === 0 && y % 4 < 3) || (y % 4 === 0 && (x + 2) % 5 < 4);
                 if (mortar || r < 0.24) return `rgb(${54 + Math.floor(r * 22)},${112 + Math.floor(r * 30)},${48 + Math.floor(r * 18)})`;
                 const v = 112 + Math.floor(r * 30);
                 return `rgb(${v},${v},${v})`;
             });
-            // Granite
             drawTile(TILES.GRANITE, (x, y, r) => {
                 const speck = r > 0.78 ? 22 : (r < 0.22 ? -24 : 0);
                 return `rgb(${154 + speck},${104 + speck},${88 + speck})`;
             });
-            // Polished Granite
             drawTile(TILES.POLISHED_GRANITE, (x, y, r) => {
                 if (x === 0 || y === 0) return '#b87c68';
                 if (x === 15 || y === 15) return '#7c4c3e';
                 const speck = r > 0.82 ? 14 : (r < 0.18 ? -14 : 0);
                 return `rgb(${160 + speck},${108 + speck},${92 + speck})`;
             });
-            // Andesite
             drawTile(TILES.ANDESITE, (x, y, r) => {
                 const speck = r > 0.76 ? 20 : (r < 0.24 ? -20 : 0);
                 const v = 132 + speck;
                 return `rgb(${v},${v},${v + 2})`;
             });
-            // Polished Andesite
             drawTile(TILES.POLISHED_ANDESITE, (x, y, r) => {
                 if (x === 0 || y === 0) return '#a4a8ab';
                 if (x === 15 || y === 15) return '#686b6e';
                 const v = 138 + (r > 0.8 ? 12 : (r < 0.2 ? -12 : 0));
                 return `rgb(${v},${v},${v + 2})`;
             });
-            // Diorite
             drawTile(TILES.DIORITE, (x, y, r) => {
                 const v = r < 0.26 ? 112 : (r > 0.7 ? 216 : 186);
                 return `rgb(${v},${v},${v + 3})`;
             });
-            // Polished Diorite
             drawTile(TILES.POLISHED_DIORITE, (x, y, r) => {
                 if (x === 0 || y === 0) return '#e2e5e8';
                 if (x === 15 || y === 15) return '#989ca0';
                 const v = r < 0.2 ? 148 : 196 + Math.floor(r * 18);
                 return `rgb(${v},${v},${v + 2})`;
             });
-            // Oak Log Top & Side
             drawTile(TILES.OAK_LOG_TOP, (x, y, r) => {
                 const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
                 if (d > 6.2) return '#594228';
@@ -779,13 +745,11 @@
                 const v = Math.floor((r - 0.5) * 16);
                 return `rgb(${102 + bark + v},${76 + bark + v},${46 + bark + v})`;
             });
-            // Oak Planks
             drawTile(TILES.OAK_PLANKS, (x, y, r) => {
                 if (y % 4 === 0 || ((x + Math.floor(y / 4) * 5) % 8 === 0)) return '#7d5f34';
                 const v = Math.floor((r - 0.5) * 14);
                 return `rgb(${178 + v},${142 + v},${88 + v})`;
             });
-            // Birch Log Top & Side
             drawTile(TILES.BIRCH_LOG_TOP, (x, y, r) => {
                 const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
                 if (d > 6.2) return '#d8d5cc';
@@ -797,20 +761,16 @@
                 const v = 228 + Math.floor((r - 0.5) * 18);
                 return `rgb(${v},${v - 3},${v - 8})`;
             });
-            // Birch Planks
             drawTile(TILES.BIRCH_PLANKS, (x, y, r) => {
                 if (y % 4 === 0 || ((x + Math.floor(y / 4) * 5) % 8 === 0)) return '#9e8f6b';
                 const v = Math.floor((r - 0.5) * 12);
                 return `rgb(${212 + v},${198 + v},${154 + v})`;
             });
-            // Leaves
             drawTile(TILES.LEAVES, (x, y, r) => {
                 if (r < 0.16) return '#1f4f1c';
                 return r < 0.58 ? '#31782c' : '#43943c';
             });
-            // Sand
             drawTile(TILES.SAND, (x, y, r) => r < 0.35 ? '#d9cc98' : (r < 0.78 ? '#e6daaa' : '#efe5ba'));
-            // Sandstone Top, Side, Bottom
             drawTile(TILES.SANDSTONE_TOP, (x, y, r) => r < 0.4 ? '#dfd29e' : '#ebe0b2');
             drawTile(TILES.SANDSTONE_SIDE, (x, y, r) => {
                 if (y < 3) return r < 0.4 ? '#dfd29e' : '#ebe0b2';
@@ -818,26 +778,22 @@
                 return r < 0.35 ? '#cfc088' : '#ded09c';
             });
             drawTile(TILES.SANDSTONE_BOT, (x, y, r) => r < 0.4 ? '#c9b982' : '#d6c790');
-            // Gravel
             drawTile(TILES.GRAVEL, (x, y, r) => {
                 const v = r < 0.25 ? 92 : (r < 0.6 ? 124 : (r < 0.85 ? 148 : 108));
                 return `rgb(${v + 4},${v},${v})`;
             });
-            // Brick
             drawTile(TILES.BRICK, (x, y, r) => {
                 const isMortar = (y % 4 === 0) || ((x + (Math.floor(y / 4) % 2) * 4) % 8 === 0);
                 if (isMortar) return '#cbd5e1';
                 const v = Math.floor((r - 0.5) * 18);
                 return `rgb(${168 + v},${68 + v},${54 + v})`;
             });
-            // Stone Bricks
             drawTile(TILES.STONE_BRICKS, (x, y, r) => {
                 const isMortar = (y % 8 === 0) || ((x + (Math.floor(y / 8) % 2) * 8) % 16 === 0);
                 if (isMortar) return '#5c6066';
                 const v = 122 + Math.floor((r - 0.5) * 18);
                 return `rgb(${v},${v},${v + 2})`;
             });
-            // Bookshelf Side
             drawTile(TILES.BOOKSHELF_SIDE, (x, y, r) => {
                 if (y < 2 || y >= 14 || y === 7 || y === 8) return '#a8844c';
                 if (x === 0 || x === 15) return '#8c6b39';
@@ -847,7 +803,6 @@
                 const base = bookColors[(spine + (y > 8 ? 3 : 0)) % bookColors.length];
                 return (x % 2 === 1 && y % 3 === 0) ? '#fde68a' : base;
             });
-            // Crafting Table Top & Side
             drawTile(TILES.CRAFTING_TOP, (x, y, r) => {
                 if (x === 0 || x === 15 || y === 0 || y === 15) return '#6b4c28';
                 if ((x >= 2 && x <= 13 && y >= 2 && y <= 13) && (x % 4 === 1 || y % 4 === 1)) return '#52381c';
@@ -860,14 +815,12 @@
                 if (y % 4 === 0) return '#7d5f34';
                 return '#b28c56';
             });
-            // Glass
             drawTile(TILES.GLASS, (x, y, r) => {
                 if (x === 0 || x === 15 || y === 0 || y === 15) return '#e2f1f8';
                 if ((x === 3 && y === 3) || (x === 4 && y === 2) || (x === 2 && y === 4)) return '#ffffff';
                 return '#93c5fd';
             });
 
-            // Helper for Ores
             function drawOre(tileIdx, fleckFn) {
                 drawTile(tileIdx, (x, y, r) => {
                     const isFleck = (x >= 2 && x <= 13 && y >= 2 && y <= 13) &&
@@ -885,19 +838,16 @@
             drawOre(TILES.EMERALD_ORE, (r) => r < 0.5 ? '#10b981' : '#6ee7b7');
             drawOre(TILES.DIAMOND_ORE, (r) => r < 0.5 ? '#22d3ee' : '#a5f3fc');
 
-            // Obsidian
             drawTile(TILES.OBSIDIAN, (x, y, r) => {
                 if (r > 0.78) return '#3b2454';
                 if (r < 0.25) return '#100c18';
                 return '#1d162b';
             });
-            // Glowstone
             drawTile(TILES.GLOWSTONE, (x, y, r) => {
                 if (r < 0.22) return '#926824';
                 if (r < 0.65) return '#eab348';
                 return '#fef08a';
             });
-            // TNT Top & Side
             drawTile(TILES.TNT_TOP, (x, y, r) => {
                 const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
                 if (d < 2.2) return '#334155';
@@ -910,7 +860,6 @@
                 }
                 return (x % 2 === 0) ? '#dc2626' : '#b91c1c';
             });
-            // Torch Side & Top
             drawTile(TILES.TORCH_SIDE, (x, y, r) => {
                 if (y < 4) {
                     if (x >= 6 && x <= 9) return (y === 0) ? '#ffffff' : (r < 0.5 ? '#fef08a' : '#fb923c');
@@ -922,13 +871,11 @@
                 const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
                 return d < 3.0 ? '#ffffff' : '#fb923c';
             });
-            // Water
             drawTile(TILES.WATER, (x, y, r) => {
                 const wave = ((x + y * 2) % 6 === 0);
                 if (wave) return '#60a5fa';
                 return r < 0.5 ? '#2563eb' : '#3b82f6';
             });
-            // Bedrock
             drawTile(TILES.BEDROCK, (x, y, r) => {
                 const v = r < 0.3 ? 34 : (r < 0.7 ? 64 : 92);
                 return `rgb(${v},${v},${v})`;
@@ -938,7 +885,7 @@
         }
 
         // ==========================================
-        // 3. WEBGL SETUP & SHADERS (BACKFACE-OPTIMIZED SHADOWS + DAY/NIGHT)
+        // 3. WEBGL SETUP & STREAMLINED GLSL ES 1.00 SHADERS
         // ==========================================
         const canvas = document.getElementById('glcanvas');
         const gl = canvas.getContext('webgl', {
@@ -952,7 +899,7 @@
         function resizeCanvas() {
             const frame = document.getElementById('watch-frame');
             const rect = frame.getBoundingClientRect();
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+            const dpr = 1.0; // Locked 1.0x native pixel density for 50-60 FPS on Apple Watch SE
             const size = Math.max(128, Math.floor(rect.width * dpr));
             if (canvas.width !== size || canvas.height !== size) {
                 canvas.width = size;
@@ -986,7 +933,7 @@
             }
         `;
 
-        // Backface-aware per-pixel ray-marched shadows + 16 unrolled point lights + dynamic celestial color
+        // Backface-aware 12-step razor-sharp diagonal shadow ray-marcher + 8 unrolled point lights
         const FS_SOURCE = `
             precision mediump float;
 
@@ -1004,26 +951,30 @@
             uniform float uShadowMult;
             uniform vec3 uFogColor;
             uniform vec3 uEyePos;
-            uniform vec4 uOreLights[16];
-            uniform vec4 uOreColors[16];
+            uniform int uOreLightCount;
+            uniform vec4 uOreLights[8];
+            uniform vec4 uOreColors[8];
+
+            const float INV_WIN_SIZE = 1.0 / 48.0;
+            const float INV_TEX_H = 1.0 / 1152.0;
 
             bool isBlockShadowCaster(vec3 p) {
                 vec3 lp = p - uWinOrigin;
-                if (lp.x < 0.0 || lp.x >= 80.0 || lp.y < 0.0 || lp.y >= 24.0 || lp.z < 0.0 || lp.z >= 80.0) {
+                if (lp.x < 0.0 || lp.x >= 48.0 || lp.y < 0.0 || lp.y >= 24.0 || lp.z < 0.0 || lp.z >= 48.0) {
                     return false;
                 }
                 float bx = floor(lp.x);
                 float by = floor(lp.y);
                 float bz = floor(lp.z);
-                float u = (bx + 0.5) / 80.0;
-                float v = (by * 80.0 + bz + 0.5) / 1920.0;
+                float u = (bx + 0.5) * INV_WIN_SIZE;
+                float v = (by * 48.0 + bz + 0.5) * INV_TEX_H;
                 return texture2D(uWorldTex, vec2(u, v)).a > 0.5;
             }
 
             float computeSharpShadow(vec3 worldPos, vec3 norm) {
                 vec3 rayPos = worldPos + norm * 0.04;
-                vec3 stepVec = uSunDir * 0.52;
-                for (int i = 0; i < 24; i++) {
+                vec3 stepVec = uSunDir * 0.62;
+                for (int i = 0; i < 12; i++) {
                     rayPos += stepVec;
                     if (rayPos.y >= 24.0) return 1.0;
                     if (rayPos.y < 0.0) return uShadowMult;
@@ -1055,7 +1006,7 @@
                 vec3 n = normalize(vNormal);
                 float ndotl = max(0.0, dot(n, uSunDir));
 
-                // Optimization: skip 24-step ray-march on faces pointing away from sun/moon or at y=0
+                // Backface-aware early exit: skip 12-step shadow ray-march on unlit faces
                 float shadow = (ndotl > 0.005 && vWorldPos.y > 0.05)
                     ? computeSharpShadow(vWorldPos, n)
                     : uShadowMult;
@@ -1064,39 +1015,33 @@
                 vec3 hemiAmbient = uAmbientColor * (0.85 + 0.15 * n.y);
                 vec3 skyLight = (hemiAmbient + directLight) * vAO;
 
-                // Subtle miner headlamp near player in dark caves
+                // Subtle miner headlamp in underground caverns
                 vec3 toEye = uEyePos - vWorldPos;
                 float eyeDist = length(toEye);
-                float headlamp = max(0.0, 1.0 - eyeDist / 9.5) * 0.26 * vAO;
+                float headlamp = max(0.0, 1.0 - eyeDist / 9.5) * 0.24 * vAO;
                 vec3 totalLight = skyLight + vec3(headlamp * 1.05, headlamp * 0.96, headlamp * 0.84);
 
-                // Unrolled 16 point lights for WebKit GLSL ES 1.00 compatibility
-                totalLight += evalOreLight(uOreLights[0], uOreColors[0], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[1], uOreColors[1], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[2], uOreColors[2], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[3], uOreColors[3], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[4], uOreColors[4], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[5], uOreColors[5], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[6], uOreColors[6], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[7], uOreColors[7], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[8], uOreColors[8], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[9], uOreColors[9], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[10], uOreColors[10], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[11], uOreColors[11], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[12], uOreColors[12], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[13], uOreColors[13], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[14], uOreColors[14], vWorldPos, n);
-                totalLight += evalOreLight(uOreLights[15], uOreColors[15], vWorldPos, n);
+                // Unrolled 8 closest glowing ore/torch point lights with altitude early exit
+                if (uOreLightCount > 0 && vWorldPos.y <= 21.0) {
+                    totalLight += evalOreLight(uOreLights[0], uOreColors[0], vWorldPos, n);
+                    totalLight += evalOreLight(uOreLights[1], uOreColors[1], vWorldPos, n);
+                    totalLight += evalOreLight(uOreLights[2], uOreColors[2], vWorldPos, n);
+                    totalLight += evalOreLight(uOreLights[3], uOreColors[3], vWorldPos, n);
+                    totalLight += evalOreLight(uOreLights[4], uOreColors[4], vWorldPos, n);
+                    totalLight += evalOreLight(uOreLights[5], uOreColors[5], vWorldPos, n);
+                    totalLight += evalOreLight(uOreLights[6], uOreColors[6], vWorldPos, n);
+                    totalLight += evalOreLight(uOreLights[7], uOreColors[7], vWorldPos, n);
+                }
 
                 vec3 litColor = texel.rgb * totalLight;
-                float fogFactor = clamp((eyeDist - 22.0) / 16.0, 0.0, 1.0);
+                float fogFactor = clamp((eyeDist - 14.0) / 10.0, 0.0, 1.0);
                 vec3 finalColor = mix(litColor, uFogColor, fogFactor);
 
                 gl_FragColor = vec4(finalColor, texel.a);
             }
         `;
 
-        // Celestial Sky Dome Shader (Gradient + Sunset Glow + Twinkling Stars + Square Voxel Sun & Moon)
+        // Celestial Sky Dome Shader (Gradient + Sunset Glow + Twinkling Stars + Square Sun & Moon)
         const SKY_VS_SOURCE = `
             attribute vec2 aQuad;
             varying vec2 vScreen;
@@ -1137,12 +1082,10 @@
                 float upAmt = clamp(ray.y, 0.0, 1.0);
                 vec3 col = mix(uSkyHorizon, uSkyTop, pow(upAmt, 0.62));
 
-                // Warm horizon sunset band toward sun azimuth
                 float horizBand = exp(-abs(ray.y) * 6.5);
                 float sunAz = max(0.0, dot(normalize(vec3(ray.x, 0.0, ray.z) + vec3(0.0001)), normalize(vec3(uSunOrbDir.x, 0.0, uSunOrbDir.z) + vec3(0.0001))));
                 col += uSunsetTint * (horizBand * pow(sunAz, 2.0));
 
-                // Crisp pixel stars at night
                 if (uStarAlpha > 0.01 && ray.y > 0.03) {
                     vec2 starUV = floor((ray.xz / (ray.y + 0.35)) * 28.0);
                     float h = hash21(starUV);
@@ -1167,7 +1110,7 @@
                     }
                 }
 
-                // Square Cratered Voxel Moon (opposite the sun)
+                // Square Cratered Voxel Moon
                 vec3 mForward = -sForward;
                 vec3 mRight = normalize(cross(vec3(0.0, 1.0, 0.0), mForward));
                 vec3 mUp = cross(mForward, mRight);
@@ -1244,6 +1187,7 @@
             uShadowMult: gl.getUniformLocation(prog, 'uShadowMult'),
             uFogColor: gl.getUniformLocation(prog, 'uFogColor'),
             uEyePos: gl.getUniformLocation(prog, 'uEyePos'),
+            uOreLightCount: gl.getUniformLocation(prog, 'uOreLightCount'),
             uOreLights: gl.getUniformLocation(prog, 'uOreLights'),
             uOreColors: gl.getUniformLocation(prog, 'uOreColors')
         };
@@ -1260,7 +1204,7 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.uniform1i(loc.uTex, 0);
 
-        // Sliding 80x24x80 GPU Shadow Occupancy Texture on TEXTURE1
+        // Sliding 48x24x48 GPU Shadow Occupancy Texture on TEXTURE1
         const worldTexData = new Uint8Array(WINDOW_SIZE * WORLD_H * WINDOW_SIZE * 4);
         const worldTex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE1);
@@ -1276,16 +1220,14 @@
         let windowOriginCZ = 0;
 
         // ==========================================
-        // 4. INFINITE CHUNK STORAGE, PERSISTENT SAVING & 3D CAVE GENERATOR
+        // 4. DETERMINISTIC NOISE, INFINITE CHUNKS & 3D CAVES
         // ==========================================
         const chunkMap = new Map();
         const chunkGpuBuffers = new Map();
-        const chunkBuildQueue = [];
-        const queuedChunkKeys = new Set();
-
-        // Delta-only persistence tracking
         const modifiedChunkKeys = new Set();
         const pendingSaveChunkKeys = new Set();
+        const pendingChunkBuildQueue = [];
+        const pendingChunkBuildSet = new Set();
 
         function chunkKey(cx, cz) {
             return `${cx},${cz}`;
@@ -1295,432 +1237,59 @@
             return Math.floor(w / CHUNK_SIZE);
         }
 
-        function mod16(n) {
-            return ((n % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+        function localCoord(w) {
+            return ((w % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
         }
 
-        // ==========================================
-        // 4B. ASYNCHRONOUS INDEXEDDB + LOCALSTORAGE WORLD PERSISTENCE
-        // ==========================================
-        const SAVE_DB_NAME = 'watchcraft_db';
-        const SAVE_STORE_NAME = 'world_save';
-        const LS_FALLBACK_PREFIX = 'watchcraft_v1_';
-        let saveDb = null;
-        let autoSaveTimer = null;
-        let isSavingNow = false;
-        let hasExistingSave = false;
-
-        function pulseSaveIndicator() {
-            const dot = document.getElementById('save-dot');
-            if (!dot) return;
-            dot.style.opacity = '1';
-            clearTimeout(dot._fadeTimer);
-            dot._fadeTimer = setTimeout(() => {
-                dot.style.opacity = '0';
-            }, 950);
+        function hash2D(x, z) {
+            const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+            return n - Math.floor(n);
         }
 
-        function uint8ToBase64(u8) {
-            let bin = '';
-            const step = 0x4000;
-            for (let i = 0; i < u8.length; i += step) {
-                bin += String.fromCharCode.apply(null, u8.subarray(i, i + step));
-            }
-            return btoa(bin);
-        }
-
-        function base64ToUint8(b64) {
-            const bin = atob(b64);
-            const u8 = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) {
-                u8[i] = bin.charCodeAt(i);
-            }
-            return u8;
-        }
-
-        function openSaveDatabase() {
-            return new Promise((resolve) => {
-                if (!window.indexedDB) {
-                    resolve(null);
-                    return;
-                }
-                try {
-                    const req = indexedDB.open(SAVE_DB_NAME, 1);
-                    req.onupgradeneeded = (e) => {
-                        const db = e.target.result;
-                        if (!db.objectStoreNames.contains(SAVE_STORE_NAME)) {
-                            db.createObjectStore(SAVE_STORE_NAME);
-                        }
-                    };
-                    req.onsuccess = (e) => {
-                        saveDb = e.target.result;
-                        resolve(saveDb);
-                    };
-                    req.onerror = () => resolve(null);
-                } catch (err) {
-                    resolve(null);
-                }
-            });
-        }
-
-        function markChunkModified(cx, cz) {
-            const key = chunkKey(cx, cz);
-            modifiedChunkKeys.add(key);
-            pendingSaveChunkKeys.add(key);
-            scheduleAutoSave();
-        }
-
-        function scheduleAutoSave() {
-            if (autoSaveTimer !== null) return;
-            autoSaveTimer = setTimeout(() => {
-                autoSaveTimer = null;
-                flushSaveToStorage(false);
-            }, 2500);
-        }
-
-        function buildPlayerSavePayload() {
-            return {
-                x: player.x,
-                y: player.y,
-                z: player.z,
-                yaw: player.yaw,
-                pitch: player.pitch,
-                flying: player.flying,
-                selectedBlockId: selectedBlockId,
-                dayTime: dayTime,
-                modifiedKeys: Array.from(modifiedChunkKeys)
-            };
-        }
-
-        function flushSaveToStorage(isUrgent = false) {
-            if (autoSaveTimer !== null) {
-                clearTimeout(autoSaveTimer);
-                autoSaveTimer = null;
-            }
-            if (!gameStarted && modifiedChunkKeys.size === 0) return;
-
-            const playerPayload = buildPlayerSavePayload();
-            const keysToWrite = Array.from(pendingSaveChunkKeys);
-            pendingSaveChunkKeys.clear();
-
-            // Write to IndexedDB if available
-            if (saveDb && !isUrgent) {
-                if (isSavingNow) {
-                    for (const k of keysToWrite) pendingSaveChunkKeys.add(k);
-                    scheduleAutoSave();
-                    return;
-                }
-                isSavingNow = true;
-                try {
-                    const tx = saveDb.transaction(SAVE_STORE_NAME, 'readwrite');
-                    const store = tx.objectStore(SAVE_STORE_NAME);
-                    store.put(playerPayload, 'player_state');
-                    for (const key of keysToWrite) {
-                        const c = chunkMap.get(key);
-                        if (c) {
-                            store.put({
-                                cx: c.cx,
-                                cz: c.cz,
-                                blocks: new Uint8Array(c.blocks),
-                                meta: new Uint8Array(c.meta)
-                            }, 'chunk_' + key);
-                        }
-                    }
-                    tx.oncomplete = () => {
-                        isSavingNow = false;
-                        hasExistingSave = true;
-                        pulseSaveIndicator();
-                    };
-                    tx.onerror = () => {
-                        isSavingNow = false;
-                        saveToLocalStorageFallback(playerPayload, keysToWrite);
-                    };
-                } catch (err) {
-                    isSavingNow = false;
-                    saveToLocalStorageFallback(playerPayload, keysToWrite);
-                }
-            } else {
-                // Synchronous fallback for urgent visibilitychange/pagehide or restricted WebKit
-                saveToLocalStorageFallback(playerPayload, keysToWrite);
-                if (saveDb) {
-                    try {
-                        const tx = saveDb.transaction(SAVE_STORE_NAME, 'readwrite');
-                        const store = tx.objectStore(SAVE_STORE_NAME);
-                        store.put(playerPayload, 'player_state');
-                        for (const key of keysToWrite) {
-                            const c = chunkMap.get(key);
-                            if (c) {
-                                store.put({
-                                    cx: c.cx,
-                                    cz: c.cz,
-                                    blocks: new Uint8Array(c.blocks),
-                                    meta: new Uint8Array(c.meta)
-                                }, 'chunk_' + key);
-                            }
-                        }
-                    } catch (e) {}
-                }
-            }
-        }
-
-        function saveToLocalStorageFallback(playerPayload, keysToWrite) {
-            try {
-                localStorage.setItem(LS_FALLBACK_PREFIX + 'player', JSON.stringify(playerPayload));
-                for (const key of keysToWrite) {
-                    const c = chunkMap.get(key);
-                    if (c) {
-                        localStorage.setItem(LS_FALLBACK_PREFIX + 'c_' + key, JSON.stringify({
-                            cx: c.cx,
-                            cz: c.cz,
-                            b: uint8ToBase64(c.blocks),
-                            m: uint8ToBase64(c.meta)
-                        }));
-                    }
-                }
-                hasExistingSave = true;
-                pulseSaveIndicator();
-            } catch (err) {
-                // Ignore quota warnings gracefully
-            }
-        }
-
-        async function loadSavedWorldState() {
-            await openSaveDatabase();
-            let savedPlayer = null;
-            const restoredChunks = [];
-
-            if (saveDb) {
-                try {
-                    savedPlayer = await new Promise((resolve) => {
-                        const tx = saveDb.transaction(SAVE_STORE_NAME, 'readonly');
-                        const req = tx.objectStore(SAVE_STORE_NAME).get('player_state');
-                        req.onsuccess = () => resolve(req.result || null);
-                        req.onerror = () => resolve(null);
-                    });
-
-                    if (savedPlayer && Array.isArray(savedPlayer.modifiedKeys)) {
-                        for (const key of savedPlayer.modifiedKeys) {
-                            const cData = await new Promise((resolve) => {
-                                const tx = saveDb.transaction(SAVE_STORE_NAME, 'readonly');
-                                const req = tx.objectStore(SAVE_STORE_NAME).get('chunk_' + key);
-                                req.onsuccess = () => resolve(req.result || null);
-                                req.onerror = () => resolve(null);
-                            });
-                            if (cData && cData.blocks && cData.meta) {
-                                restoredChunks.push({
-                                    key,
-                                    cx: cData.cx,
-                                    cz: cData.cz,
-                                    blocks: new Uint8Array(cData.blocks),
-                                    meta: new Uint8Array(cData.meta)
-                                });
-                            }
-                        }
-                    }
-                } catch (e) {}
-            }
-
-            // Also check localStorage fallback in case urgent pagehide saved newer player state
-            try {
-                const lsRaw = localStorage.getItem(LS_FALLBACK_PREFIX + 'player');
-                if (lsRaw) {
-                    const lsPlayer = JSON.parse(lsRaw);
-                    if (!savedPlayer) {
-                        savedPlayer = lsPlayer;
-                    }
-                    const keys = Array.isArray(lsPlayer.modifiedKeys) ? lsPlayer.modifiedKeys : [];
-                    for (const key of keys) {
-                        if (!restoredChunks.some(rc => rc.key === key)) {
-                            const cRaw = localStorage.getItem(LS_FALLBACK_PREFIX + 'c_' + key);
-                            if (cRaw) {
-                                const parsed = JSON.parse(cRaw);
-                                restoredChunks.push({
-                                    key,
-                                    cx: parsed.cx,
-                                    cz: parsed.cz,
-                                    blocks: base64ToUint8(parsed.b),
-                                    meta: base64ToUint8(parsed.m)
-                                });
-                            }
-                        }
-                    }
-                }
-            } catch (e) {}
-
-            if (!savedPlayer) return false;
-
-            // Populate restored chunks into chunkMap before initial 5x5 terrain generation
-            for (const rc of restoredChunks) {
-                chunkMap.set(rc.key, {
-                    cx: rc.cx,
-                    cz: rc.cz,
-                    blocks: rc.blocks,
-                    meta: rc.meta,
-                    dirty: true
-                });
-                modifiedChunkKeys.add(rc.key);
-            }
-
-            if (typeof savedPlayer.x === 'number') player.x = savedPlayer.x;
-            if (typeof savedPlayer.y === 'number') player.y = savedPlayer.y;
-            if (typeof savedPlayer.z === 'number') player.z = savedPlayer.z;
-            if (typeof savedPlayer.yaw === 'number') player.yaw = savedPlayer.yaw;
-            if (typeof savedPlayer.pitch === 'number') player.pitch = savedPlayer.pitch;
-            if (typeof savedPlayer.flying === 'boolean') player.flying = savedPlayer.flying;
-            if (typeof savedPlayer.selectedBlockId === 'number' && BLOCK_DEF[savedPlayer.selectedBlockId]) {
-                selectedBlockId = savedPlayer.selectedBlockId;
-            }
-            if (typeof savedPlayer.dayTime === 'number') {
-                dayTime = savedPlayer.dayTime;
-            }
-
-            hasExistingSave = true;
-            document.getElementById('btn-new-world').style.display = 'block';
-            document.getElementById('btn-start').textContent = 'RESUME SAVED WORLD';
-            return true;
-        }
-
-        async function clearSavedWorldAndReset() {
-            if (autoSaveTimer !== null) {
-                clearTimeout(autoSaveTimer);
-                autoSaveTimer = null;
-            }
-            modifiedChunkKeys.clear();
-            pendingSaveChunkKeys.clear();
-            hasExistingSave = false;
-
-            if (saveDb) {
-                try {
-                    await new Promise((resolve) => {
-                        const tx = saveDb.transaction(SAVE_STORE_NAME, 'readwrite');
-                        tx.objectStore(SAVE_STORE_NAME).clear();
-                        tx.oncomplete = () => resolve();
-                        tx.onerror = () => resolve();
-                    });
-                } catch (e) {}
-            }
-
-            try {
-                const toRemove = [];
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    if (k && k.startsWith(LS_FALLBACK_PREFIX)) toRemove.push(k);
-                }
-                for (const k of toRemove) localStorage.removeItem(k);
-            } catch (e) {}
-
-            // Free GPU buffers & regenerate fresh spawn world
-            for (const [key, entry] of chunkGpuBuffers.entries()) {
-                if (entry && entry.vbo) gl.deleteBuffer(entry.vbo);
-            }
-            chunkGpuBuffers.clear();
-            chunkMap.clear();
-            chunkBuildQueue.length = 0;
-            queuedChunkKeys.clear();
-            activeWaterCells.clear();
-
-            player.x = 8.5;
-            player.y = 14.0;
-            player.z = 8.5;
-            player.vx = 0;
-            player.vy = 0;
-            player.vz = 0;
-            player.yaw = -0.55;
-            player.pitch = -0.18;
-            player.flying = false;
-            selectedBlockId = BLOCKS.COBBLESTONE;
-            dayTime = 0.18;
-
-            updateBlockSwatch();
-            syncFlyUI();
-            ensureActiveChunks(true);
-            refreshActiveLightSources(true);
-
-            document.getElementById('btn-new-world').style.display = 'none';
-            document.getElementById('btn-start').textContent = 'PLAY (ENABLE TILT)';
-            showToast('New World Generated');
-        }
-
-        // Flush save immediately when watch screen dims or Messages closes
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') {
-                flushSaveToStorage(true);
-            }
-        });
-        window.addEventListener('pagehide', () => {
-            flushSaveToStorage(true);
-        });
-
-        // Deterministic 2D & 3D Value Noise for Infinite Terrain & Caves
-        function hash2(x, z) {
-            const h = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
-            return h - Math.floor(h);
-        }
-
-        function noise2D(x, z) {
+        function valueNoise2D(x, z) {
             const ix = Math.floor(x);
             const iz = Math.floor(z);
             const fx = x - ix;
             const fz = z - iz;
             const ux = fx * fx * (3.0 - 2.0 * fx);
             const uz = fz * fz * (3.0 - 2.0 * fz);
-            const a = hash2(ix, iz);
-            const b = hash2(ix + 1, iz);
-            const c = hash2(ix, iz + 1);
-            const d = hash2(ix + 1, iz + 1);
+            const a = hash2D(ix, iz);
+            const b = hash2D(ix + 1, iz);
+            const c = hash2D(ix, iz + 1);
+            const d = hash2D(ix + 1, iz + 1);
             return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
         }
 
         function fbm2D(x, z) {
-            return noise2D(x * 0.045, z * 0.045) * 0.65 +
-                   noise2D(x * 0.11 + 19.3, z * 0.11 - 7.1) * 0.35;
+            return valueNoise2D(x * 0.045, z * 0.045) * 0.65 +
+                   valueNoise2D(x * 0.11 + 17.3, z * 0.11 - 9.1) * 0.35;
         }
 
-        function hash3(x, y, z) {
-            const h = Math.sin(x * 127.1 + y * 269.5 + z * 311.7) * 43758.5453123;
-            return h - Math.floor(h);
+        function hash3D(x, y, z) {
+            const n = Math.sin(x * 127.1 + y * 269.5 + z * 311.7) * 43758.5453123;
+            return n - Math.floor(n);
         }
 
         function noise3D(x, y, z) {
-            const ix = Math.floor(x);
-            const iy = Math.floor(y);
-            const iz = Math.floor(z);
-            const fx = x - ix;
-            const fy = y - iy;
-            const fz = z - iz;
+            const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+            const fx = x - ix, fy = y - iy, fz = z - iz;
             const ux = fx * fx * (3.0 - 2.0 * fx);
             const uy = fy * fy * (3.0 - 2.0 * fy);
             const uz = fz * fz * (3.0 - 2.0 * fz);
 
-            const n000 = hash3(ix, iy, iz);
-            const n100 = hash3(ix + 1, iy, iz);
-            const n010 = hash3(ix, iy + 1, iz);
-            const n110 = hash3(ix + 1, iy + 1, iz);
-            const n001 = hash3(ix, iy, iz + 1);
-            const n101 = hash3(ix + 1, iy, iz + 1);
-            const n011 = hash3(ix, iy + 1, iz + 1);
-            const n111 = hash3(ix + 1, iy + 1, iz + 1);
+            const c000 = hash3D(ix, iy, iz), c100 = hash3D(ix + 1, iy, iz);
+            const c010 = hash3D(ix, iy + 1, iz), c110 = hash3D(ix + 1, iy + 1, iz);
+            const c001 = hash3D(ix, iy, iz + 1), c101 = hash3D(ix + 1, iy, iz + 1);
+            const c011 = hash3D(ix, iy + 1, iz + 1), c111 = hash3D(ix + 1, iy + 1, iz + 1);
 
-            const nx00 = n000 + (n100 - n000) * ux;
-            const nx10 = n010 + (n110 - n010) * ux;
-            const nx01 = n001 + (n101 - n001) * ux;
-            const nx11 = n011 + (n111 - n011) * ux;
+            const x00 = c000 + (c100 - c000) * ux;
+            const x10 = c010 + (c110 - c010) * ux;
+            const x01 = c001 + (c101 - c001) * ux;
+            const x11 = c011 + (c111 - c011) * ux;
 
-            const nxy0 = nx00 + (nx10 - nx00) * uy;
-            const nxy1 = nx01 + (nx11 - nx01) * uy;
-            return nxy0 + (nxy1 - nxy0) * uz;
-        }
-
-        function getTerrainHeight(wx, wz) {
-            const n = fbm2D(wx, wz);
-            let h = Math.floor(6 + n * 10);
-            // Flatten starter courtyard around (8, 8)
-            const distSpawn = Math.hypot(wx - 8, wz - 8);
-            if (distSpawn < 8) {
-                const t = Math.max(0, (distSpawn - 3) / 5);
-                h = Math.round(9 * (1 - t) + h * t);
-            }
-            return Math.max(4, Math.min(18, h));
+            const y0 = x00 + (x10 - x00) * uy;
+            const y1 = x01 + (x11 - x01) * uy;
+            return y0 + (y1 - y0) * uz;
         }
 
         function generateChunk(cx, cz) {
@@ -1729,147 +1298,102 @@
 
             const blocks = new Uint8Array(CHUNK_SIZE * WORLD_H * CHUNK_SIZE);
             const meta = new Uint8Array(CHUNK_SIZE * WORLD_H * CHUNK_SIZE);
-            const chunk = { cx, cz, blocks, meta, dirty: true };
+            const chunk = { cx, cz, blocks, meta };
+            chunkMap.set(key, chunk);
 
-            const setLocal = (lx, y, lz, id, m = 0) => {
-                if (lx < 0 || lx >= CHUNK_SIZE || y < 0 || y >= WORLD_H || lz < 0 || lz >= CHUNK_SIZE) return;
-                const idx = (y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx;
-                blocks[idx] = id;
-                meta[idx] = m;
-            };
-
-            const getLocal = (lx, y, lz) => {
-                if (lx < 0 || lx >= CHUNK_SIZE || y < 0 || y >= WORLD_H || lz < 0 || lz >= CHUNK_SIZE) return BLOCKS.AIR;
-                return blocks[(y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
-            };
-
-            const waterLevel = 7;
+            const idxAt = (lx, y, lz) => (y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx;
+            const waterLevel = 8;
 
             for (let lz = 0; lz < CHUNK_SIZE; lz++) {
+                const wz = cz * CHUNK_SIZE + lz;
                 for (let lx = 0; lx < CHUNK_SIZE; lx++) {
                     const wx = cx * CHUNK_SIZE + lx;
-                    const wz = cz * CHUNK_SIZE + lz;
-                    const h = getTerrainHeight(wx, wz);
 
-                    setLocal(lx, 0, lz, BLOCKS.BEDROCK);
-
-                    for (let y = 1; y < h; y++) {
-                        let id = BLOCKS.STONE;
-                        if (y >= h - 2) {
-                            id = h <= waterLevel + 1 ? BLOCKS.SAND : BLOCKS.DIRT;
-                        } else {
-                            // MC 0.9.5 underground stone pockets & scarce ores
-                            const pocketN = noise3D(wx * 0.14, y * 0.18, wz * 0.14);
-                            if (pocketN > 0.78) id = BLOCKS.GRANITE;
-                            else if (pocketN < 0.21) id = BLOCKS.ANDESITE;
-                            else if (noise3D(wx * 0.15 + 31, y * 0.19, wz * 0.15 - 17) > 0.79) id = BLOCKS.DIORITE;
-
-                            const oreN = noise3D(wx * 0.28 + 11.3, y * 0.34, wz * 0.28 + 5.7);
-                            const rOre = hash3(wx, y, wz);
-                            if (y <= 4 && oreN > 0.85 && rOre > 0.62) {
-                                id = BLOCKS.DIAMOND_ORE;
-                            } else if (y <= 5 && oreN > 0.84 && rOre > 0.65) {
-                                id = BLOCKS.EMERALD_ORE;
-                            } else if (y <= 7 && oreN > 0.83 && rOre > 0.56) {
-                                id = BLOCKS.REDSTONE_ORE;
-                            } else if (y <= 8 && oreN > 0.82 && rOre > 0.55) {
-                                id = BLOCKS.GOLD_ORE;
-                            } else if (y <= 9 && oreN > 0.82 && rOre > 0.58) {
-                                id = BLOCKS.LAPIS_ORE;
-                            } else if (y <= 11 && oreN > 0.80 && rOre > 0.48) {
-                                id = BLOCKS.IRON_ORE;
-                            } else if (oreN > 0.79 && rOre > 0.44) {
-                                id = BLOCKS.COAL_ORE;
-                            }
-                        }
-                        setLocal(lx, y, lz, id);
+                    // Flatten spawn plateau slightly around (8, 8)
+                    const distSpawn = Math.hypot(wx - 8, wz - 8);
+                    const n = fbm2D(wx, wz);
+                    let surfY = Math.floor(6 + n * 10);
+                    if (distSpawn < 12) {
+                        const blend = distSpawn / 12;
+                        surfY = Math.round(11 * (1 - blend) + surfY * blend);
                     }
+                    surfY = Math.max(4, Math.min(18, surfY));
 
-                    // Surface & Water fill
-                    if (h <= waterLevel) {
-                        setLocal(lx, h, lz, BLOCKS.SAND);
-                        for (let wy = h + 1; wy <= waterLevel; wy++) {
-                            setLocal(lx, wy, lz, BLOCKS.WATER, 0);
+                    for (let y = 0; y < WORLD_H; y++) {
+                        if (y === 0) {
+                            blocks[idxAt(lx, y, lz)] = BLOCKS.BEDROCK;
+                            continue;
                         }
-                    } else if (h === waterLevel + 1) {
-                        setLocal(lx, h, lz, BLOCKS.SAND);
-                    } else {
-                        setLocal(lx, h, lz, BLOCKS.GRASS);
-                    }
 
-                    // Carve 3D underground caves (keep ocean floor sealed)
-                    if (h > waterLevel + 1) {
-                        for (let y = 2; y <= h - 3; y++) {
-                            const c1 = noise3D(wx * 0.085, y * 0.13, wz * 0.085);
-                            const c2 = noise3D(wx * 0.085 + 47.2, y * 0.13 + 13.7, wz * 0.085 - 29.4);
-                            if (Math.abs(c1 - 0.5) < 0.068 && Math.abs(c2 - 0.5) < 0.075) {
-                                setLocal(lx, y, lz, BLOCKS.AIR);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Starter Spawn Landmark at Chunk (0, 0): Cozy Stone-Brick & Oak Cottage + Cave Ravine
-            if (cx === 0 && cz === 0) {
-                for (let x = 2; x <= 6; x++) {
-                    for (let z = 2; z <= 6; z++) {
-                        setLocal(x, 9, z, BLOCKS.COBBLESTONE);
-                        for (let y = 10; y <= 13; y++) {
-                            const isCorner = (x === 2 || x === 6) && (z === 2 || z === 6);
-                            const isWall = (x === 2 || x === 6 || z === 2 || z === 6);
-                            if (y === 13) {
-                                setLocal(x, y, z, BLOCKS.OAK_PLANKS);
-                            } else if (isCorner) {
-                                setLocal(x, y, z, BLOCKS.OAK_LOG);
-                            } else if (isWall) {
-                                if (x === 4 && z === 6 && y <= 11) {
-                                    setLocal(x, y, z, BLOCKS.AIR);
-                                } else if (y === 11 && (x === 4 || z === 4)) {
-                                    setLocal(x, y, z, BLOCKS.GLASS);
-                                } else {
-                                    setLocal(x, y, z, BLOCKS.STONE_BRICKS);
+                        if (y <= surfY) {
+                            // 3D Procedural Underground Caves
+                            if (y >= 2 && y <= surfY - 3 && surfY >= waterLevel) {
+                                const c1 = noise3D(wx * 0.14, y * 0.18, wz * 0.14);
+                                const c2 = noise3D(wx * 0.26 + 31.0, y * 0.26, wz * 0.26 - 19.0);
+                                if (c1 > 0.67 && c2 > 0.56) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.AIR;
+                                    continue;
                                 }
+                            }
+
+                            if (y === surfY) {
+                                blocks[idxAt(lx, y, lz)] = (surfY <= waterLevel + 1) ? BLOCKS.SAND : BLOCKS.GRASS;
+                            } else if (y >= surfY - 2) {
+                                blocks[idxAt(lx, y, lz)] = (surfY <= waterLevel + 1) ? BLOCKS.SAND : BLOCKS.DIRT;
                             } else {
-                                setLocal(x, y, z, BLOCKS.AIR);
+                                // Underground Stone + 0.9.5 Stone Pockets + Scarce Realistic Ores
+                                const oreRoll = hash3D(wx * 1.3, y * 1.7, wz * 1.3);
+                                const pocket = noise3D(wx * 0.16, y * 0.16, wz * 0.16);
+                                if (y <= 5 && oreRoll > 0.986) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.DIAMOND_ORE;
+                                } else if (y <= 6 && oreRoll > 0.982) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.EMERALD_ORE;
+                                } else if (y <= 8 && oreRoll > 0.976) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.REDSTONE_ORE;
+                                } else if (y <= 9 && oreRoll > 0.972) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.GOLD_ORE;
+                                } else if (y <= 10 && oreRoll > 0.968) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.LAPIS_ORE;
+                                } else if (y <= 12 && oreRoll > 0.956) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.IRON_ORE;
+                                } else if (oreRoll > 0.942) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.COAL_ORE;
+                                } else if (pocket > 0.72) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.GRANITE;
+                                } else if (pocket < 0.26) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.ANDESITE;
+                                } else if (noise3D(wx * 0.15 + 40, y * 0.15, wz * 0.15) > 0.74) {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.DIORITE;
+                                } else {
+                                    blocks[idxAt(lx, y, lz)] = BLOCKS.STONE;
+                                }
                             }
+                        } else if (y <= waterLevel) {
+                            blocks[idxAt(lx, y, lz)] = BLOCKS.WATER;
+                            meta[idxAt(lx, y, lz)] = 0; // Full source block
                         }
                     }
-                }
-                // Warm Starter Torch beside Cottage Door
-                setLocal(5, 10, 7, BLOCKS.TORCH, 0);
 
-                // Stepped Starter Cave Ravine beside Cottage
-                for (let step = 0; step < 5; step++) {
-                    const rx = 11 + Math.floor(step / 2);
-                    const rz = 5 + step;
-                    for (let dy = 0; dy <= 3; dy++) {
-                        setLocal(rx, 9 - step - dy, rz, BLOCKS.AIR);
-                    }
-                }
-            } else {
-                // Procedural Oak & Birch Trees on grassy interior tiles
-                for (let lz = 2; lz <= 13; lz += 4) {
-                    for (let lx = 2; lx <= 13; lx += 4) {
-                        const wx = cx * CHUNK_SIZE + lx;
-                        const wz = cz * CHUNK_SIZE + lz;
-                        const r = hash2(wx * 3.1, wz * 3.1);
-                        if (r > 0.72) {
-                            const h = getTerrainHeight(wx, wz);
-                            if (h > waterLevel + 1 && getLocal(lx, h, lz) === BLOCKS.GRASS) {
-                                const isBirch = r > 0.86;
-                                const logId = isBirch ? BLOCKS.BIRCH_LOG : BLOCKS.OAK_LOG;
-                                const trunkH = 4 + Math.floor(hash2(wx, wz) * 2);
-                                for (let ty = 1; ty <= trunkH; ty++) {
-                                    setLocal(lx, h + ty, lz, logId);
-                                }
-                                for (let dy = trunkH - 1; dy <= trunkH + 1; dy++) {
-                                    const rad = dy === trunkH + 1 ? 1 : 2;
-                                    for (let dz = -rad; dz <= rad; dz++) {
-                                        for (let dx = -rad; dx <= rad; dx++) {
-                                            if (Math.abs(dx) === rad && Math.abs(dz) === rad && dy === trunkH + 1) continue;
-                                            if (getLocal(lx + dx, h + dy, lz + dz) === BLOCKS.AIR) {
-                                                setLocal(lx + dx, h + dy, lz + dz, BLOCKS.LEAVES);
+                    // Trees on grass above water away from spawn cottage
+                    if (surfY > waterLevel + 1 && distSpawn > 9 && lx >= 2 && lx <= 13 && lz >= 2 && lz <= 13) {
+                        const treeHash = hash2D(wx * 3.1, wz * 3.1);
+                        if (treeHash > 0.968 && surfY + 5 < WORLD_H) {
+                            const isBirch = hash2D(wx, wz) > 0.55;
+                            const logId = isBirch ? BLOCKS.BIRCH_LOG : BLOCKS.OAK_LOG;
+                            const trunkH = 3 + Math.floor(hash2D(wz, wx) * 2);
+                            for (let ty = 1; ty <= trunkH; ty++) {
+                                blocks[idxAt(lx, surfY + ty, lz)] = logId;
+                            }
+                            const leafBase = surfY + trunkH - 1;
+                            for (let ly = leafBase; ly <= Math.min(WORLD_H - 1, leafBase + 2); ly++) {
+                                const rad = (ly === leafBase + 2) ? 1 : 2;
+                                for (let oz = -rad; oz <= rad; oz++) {
+                                    for (let ox = -rad; ox <= rad; ox++) {
+                                        if (Math.abs(ox) === rad && Math.abs(oz) === rad && ly > leafBase) continue;
+                                        const tx = lx + ox, tz = lz + oz;
+                                        if (tx >= 0 && tx < CHUNK_SIZE && tz >= 0 && tz < CHUNK_SIZE) {
+                                            if (blocks[idxAt(tx, ly, tz)] === BLOCKS.AIR) {
+                                                blocks[idxAt(tx, ly, tz)] = BLOCKS.LEAVES;
                                             }
                                         }
                                     }
@@ -1880,7 +1404,65 @@
                 }
             }
 
-            chunkMap.set(key, chunk);
+            // Starter Cottage, Stone Archway & Cave Ravine in Spawn Chunk (0,0)
+            if (cx === 0 && cz === 0) {
+                const setLocal = (lx, y, lz, id, m = 0) => {
+                    if (lx >= 0 && lx < CHUNK_SIZE && y >= 1 && y < WORLD_H && lz >= 0 && lz < CHUNK_SIZE) {
+                        blocks[idxAt(lx, y, lz)] = id;
+                        meta[idxAt(lx, y, lz)] = m;
+                    }
+                };
+                // Starter Oak & Cobble Cottage at (3..7, 12, 3..7)
+                for (let x = 3; x <= 7; x++) {
+                    for (let z = 3; z <= 7; z++) {
+                        setLocal(x, 11, z, BLOCKS.COBBLESTONE);
+                        for (let y = 12; y <= 15; y++) setLocal(x, y, z, BLOCKS.AIR);
+                    }
+                }
+                for (let y = 12; y <= 14; y++) {
+                    for (let x = 3; x <= 7; x++) {
+                        setLocal(x, y, 3, BLOCKS.OAK_PLANKS);
+                        setLocal(x, y, 7, BLOCKS.OAK_PLANKS);
+                    }
+                    for (let z = 3; z <= 7; z++) {
+                        setLocal(3, y, z, BLOCKS.OAK_PLANKS);
+                        setLocal(7, y, z, BLOCKS.OAK_PLANKS);
+                    }
+                }
+                // Doorway + Glass Window + Interior Torch & Crafting Table
+                setLocal(5, 12, 7, BLOCKS.AIR);
+                setLocal(5, 13, 7, BLOCKS.AIR);
+                setLocal(7, 13, 5, BLOCKS.GLASS);
+                setLocal(4, 12, 4, BLOCKS.CRAFTING_TABLE);
+                setLocal(6, 13, 4, BLOCKS.TORCH, 4); // Mounted on north wall
+                for (let x = 2; x <= 8; x++) {
+                    for (let z = 2; z <= 8; z++) {
+                        setLocal(x, 15, z, BLOCKS.BRICK);
+                    }
+                }
+
+                // Tall Stone Brick Archway to showcase sharp diagonal shadows
+                for (let y = 12; y <= 17; y++) {
+                    setLocal(11, y, 4, BLOCKS.STONE_BRICKS);
+                    setLocal(14, y, 4, BLOCKS.STONE_BRICKS);
+                }
+                for (let x = 11; x <= 14; x++) {
+                    setLocal(x, 17, 4, BLOCKS.STONE_BRICKS);
+                }
+
+                // Stepped Cave Ravine Entrance at (12..14, 10..13)
+                for (let step = 0; step < 5; step++) {
+                    const rz = 10 + step;
+                    const topCut = 11;
+                    const botCut = Math.max(4, 10 - step);
+                    for (let y = botCut; y <= topCut; y++) {
+                        setLocal(12, y, rz, BLOCKS.AIR);
+                        setLocal(13, y, rz, BLOCKS.AIR);
+                    }
+                }
+                setLocal(12, 6, 14, BLOCKS.TORCH, 0);
+            }
+
             return chunk;
         }
 
@@ -1890,8 +1472,8 @@
             const cz = worldToChunkCoord(wz);
             const chunk = chunkMap.get(chunkKey(cx, cz));
             if (!chunk) return BLOCKS.AIR;
-            const lx = mod16(wx);
-            const lz = mod16(wz);
+            const lx = localCoord(wx);
+            const lz = localCoord(wz);
             return chunk.blocks[(wy * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
         }
 
@@ -1901,72 +1483,51 @@
             const cz = worldToChunkCoord(wz);
             const chunk = chunkMap.get(chunkKey(cx, cz));
             if (!chunk) return 0;
-            const lx = mod16(wx);
-            const lz = mod16(wz);
+            const lx = localCoord(wx);
+            const lz = localCoord(wz);
             return chunk.meta[(wy * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
         }
 
-        function setBlockWorld(wx, wy, wz, id, metaVal = 0, trackPersistence = true) {
-            if (wy < 0 || wy >= WORLD_H) return false;
-            const cx = worldToChunkCoord(wx);
-            const cz = worldToChunkCoord(wz);
-            const chunk = generateChunk(cx, cz);
-            const lx = mod16(wx);
-            const lz = mod16(wz);
-            const idx = (wy * CHUNK_SIZE + lz) * CHUNK_SIZE + lx;
+        function updateWorldTexVoxel(wx, wy, wz, blockId) {
+            const lx = wx - windowOriginCX * CHUNK_SIZE;
+            const lz = wz - windowOriginCZ * CHUNK_SIZE;
+            if (lx < 0 || lx >= WINDOW_SIZE || wy < 0 || wy >= WORLD_H || lz < 0 || lz >= WINDOW_SIZE) return;
+            const texY = wy * WINDOW_SIZE + lz;
+            const offset = (texY * WINDOW_SIZE + lx) * 4;
+            const val = isShadowCaster(blockId) ? 255 : 0;
+            worldTexData[offset + 3] = val;
 
-            const prevId = chunk.blocks[idx];
-            if (prevId === id && chunk.meta[idx] === metaVal) return false;
-
-            chunk.blocks[idx] = id;
-            chunk.meta[idx] = metaVal;
-            chunk.dirty = true;
-            queueChunkRebuild(cx, cz, true);
-
-            if (trackPersistence) {
-                markChunkModified(cx, cz);
-            }
-
-            // Mark neighboring chunks dirty on chunk boundary edits
-            if (lx === 0) queueChunkRebuild(cx - 1, cz, true);
-            if (lx === CHUNK_SIZE - 1) queueChunkRebuild(cx + 1, cz, true);
-            if (lz === 0) queueChunkRebuild(cx, cz - 1, true);
-            if (lz === CHUNK_SIZE - 1) queueChunkRebuild(cx, cz + 1, true);
-
-            // Update GPU sliding occupancy window immediately
-            updateSingleVoxelInWindow(wx, wy, wz, id);
-
-            // Trigger light scan if glowing block changed
-            if (GLOW_BLOCKS[prevId] || GLOW_BLOCKS[id]) {
-                lightsDirty = true;
-            }
-            return true;
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, worldTex);
+            gl.texSubImage2D(
+                gl.TEXTURE_2D, 0,
+                lx, texY, 1, 1,
+                gl.RGBA, gl.UNSIGNED_BYTE,
+                worldTexData.subarray(offset, offset + 4)
+            );
         }
 
-        // ==========================================
-        // 5. SLIDING 80x24x80 GPU SHADOW OCCUPANCY TEXTURE
-        // ==========================================
         function syncSlidingWindowToGPU(centerCX, centerCZ) {
             windowOriginCX = centerCX - ACTIVE_RADIUS;
             windowOriginCZ = centerCZ - ACTIVE_RADIUS;
 
-            for (let dcz = 0; dcz < WINDOW_CHUNKS; dcz++) {
-                for (let dcx = 0; dcx < WINDOW_CHUNKS; dcx++) {
-                    const cx = windowOriginCX + dcx;
-                    const cz = windowOriginCZ + dcz;
-                    const chunk = generateChunk(cx, cz);
-                    const baseX = dcx * CHUNK_SIZE;
-                    const baseZ = dcz * CHUNK_SIZE;
+            for (let czOff = 0; czOff < WINDOW_CHUNKS; czOff++) {
+                const cxChunkZ = windowOriginCZ + czOff;
+                for (let cxOff = 0; cxOff < WINDOW_CHUNKS; cxOff++) {
+                    const cxChunkX = windowOriginCX + cxOff;
+                    const chunk = generateChunk(cxChunkX, cxChunkZ);
+                    const blocks = chunk.blocks;
+                    const baseX = cxOff * CHUNK_SIZE;
+                    const baseZ = czOff * CHUNK_SIZE;
 
                     for (let y = 0; y < WORLD_H; y++) {
                         for (let lz = 0; lz < CHUNK_SIZE; lz++) {
-                            const wz = baseZ + lz;
+                            const texY = y * WINDOW_SIZE + (baseZ + lz);
+                            let rowPtr = (texY * WINDOW_SIZE + baseX) * 4;
+                            let blkPtr = (y * CHUNK_SIZE + lz) * CHUNK_SIZE;
                             for (let lx = 0; lx < CHUNK_SIZE; lx++) {
-                                const wx = baseX + lx;
-                                const id = chunk.blocks[(y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
-                                const texRow = y * WINDOW_SIZE + wz;
-                                const pIdx = (texRow * WINDOW_SIZE + wx) * 4 + 3;
-                                worldTexData[pIdx] = isShadowCaster(id) ? 255 : 0;
+                                worldTexData[rowPtr + 3] = isShadowCaster(blocks[blkPtr++]) ? 255 : 0;
+                                rowPtr += 4;
                             }
                         }
                     }
@@ -1975,56 +1536,81 @@
 
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(gl.TEXTURE_2D, worldTex);
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WINDOW_SIZE, WORLD_H * WINDOW_SIZE, gl.RGBA, gl.UNSIGNED_BYTE, worldTexData);
+            gl.texSubImage2D(
+                gl.TEXTURE_2D, 0,
+                0, 0, WINDOW_SIZE, WORLD_H * WINDOW_SIZE,
+                gl.RGBA, gl.UNSIGNED_BYTE, worldTexData
+            );
         }
 
-        function updateSingleVoxelInWindow(wx, wy, wz, id) {
-            const lx = wx - windowOriginCX * CHUNK_SIZE;
-            const lz = wz - windowOriginCZ * CHUNK_SIZE;
-            if (lx < 0 || lx >= WINDOW_SIZE || wy < 0 || wy >= WORLD_H || lz < 0 || lz >= WINDOW_SIZE) return;
-            const texRow = wy * WINDOW_SIZE + lz;
-            const pIdx = (texRow * WINDOW_SIZE + lx) * 4 + 3;
-            const val = isShadowCaster(id) ? 255 : 0;
-            worldTexData[pIdx] = val;
+        function markChunkModified(cx, cz) {
+            const key = chunkKey(cx, cz);
+            modifiedChunkKeys.add(key);
+            pendingSaveChunkKeys.add(key);
+            scheduleAutoSave();
+        }
 
-            gl.activeTexture(gl.TEXTURE1);
-            gl.bindTexture(gl.TEXTURE_2D, worldTex);
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, lx, texRow, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, val]));
+        function setBlockWorld(wx, wy, wz, id, metaVal = 0, trackSave = true) {
+            if (wy < 0 || wy >= WORLD_H) return;
+            const cx = worldToChunkCoord(wx);
+            const cz = worldToChunkCoord(wz);
+            const chunk = generateChunk(cx, cz);
+            const lx = localCoord(wx);
+            const lz = localCoord(wz);
+            const idx = (wy * CHUNK_SIZE + lz) * CHUNK_SIZE + lx;
+
+            const prevId = chunk.blocks[idx];
+            chunk.blocks[idx] = id;
+            chunk.meta[idx] = metaVal;
+
+            updateWorldTexVoxel(wx, wy, wz, id);
+            if (GLOW_BLOCKS[prevId] || GLOW_BLOCKS[id]) {
+                lightsDirty = true;
+            }
+            if (trackSave) {
+                markChunkModified(cx, cz);
+            }
+
+            // Rebuild target chunk & neighbor chunks if edited on border
+            rebuildChunkMesh(cx, cz);
+            if (lx === 0) rebuildChunkMesh(cx - 1, cz);
+            if (lx === CHUNK_SIZE - 1) rebuildChunkMesh(cx + 1, cz);
+            if (lz === 0) rebuildChunkMesh(cx, cz - 1);
+            if (lz === CHUNK_SIZE - 1) rebuildChunkMesh(cx, cz + 1);
         }
 
         // ==========================================
-        // 6. LIGHTWEIGHT CELLULAR WATER PHYSICS
+        // 5. LIGHTWEIGHT CELLULAR WATER PHYSICS
         // ==========================================
         const activeWaterCells = new Set();
-        let waterTickAccumulator = 0;
+        let waterTickAccum = 0;
 
         function wakeWaterAround(wx, wy, wz) {
-            for (let dy = -1; dy <= 1; dy++) {
-                for (let dz = -1; dz <= 1; dz++) {
-                    for (let dx = -1; dx <= 1; dx++) {
-                        const nx = wx + dx;
-                        const ny = wy + dy;
-                        const nz = wz + dz;
-                        if (ny >= 1 && ny < WORLD_H && getBlockWorld(nx, ny, nz) === BLOCKS.WATER) {
-                            activeWaterCells.add(`${nx},${ny},${nz}`);
-                        }
-                    }
+            const dirs = [
+                [0, 0, 0], [1, 0, 0], [-1, 0, 0],
+                [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]
+            ];
+            for (const d of dirs) {
+                const nx = wx + d[0], ny = wy + d[1], nz = wz + d[2];
+                if (getBlockWorld(nx, ny, nz) === BLOCKS.WATER) {
+                    activeWaterCells.add(`${nx},${ny},${nz}`);
                 }
             }
         }
 
         function stepWaterSimulation(dt) {
-            waterTickAccumulator += dt;
-            if (waterTickAccumulator < 0.15) return;
-            waterTickAccumulator = 0;
             if (activeWaterCells.size === 0) return;
+            waterTickAccum += dt;
+            if (waterTickAccum < 0.15) return;
+            waterTickAccum = 0;
 
             const batch = [];
+            let count = 0;
             for (const key of activeWaterCells) {
                 batch.push(key);
-                if (batch.length >= 96) break;
+                activeWaterCells.delete(key);
+                if (++count >= 64) break;
             }
-            for (const key of batch) activeWaterCells.delete(key);
 
             for (const key of batch) {
                 const parts = key.split(',');
@@ -2033,33 +1619,33 @@
                 const wz = parseInt(parts[2], 10);
 
                 if (getBlockWorld(wx, wy, wz) !== BLOCKS.WATER) continue;
-                const depth = getMetaWorld(wx, wy, wz);
+                const depth = getMetaWorld(wx, wy, wz); // 0 = source, 1..5 = flowing
 
-                // Flow straight down first
+                // 1. Flow downward first
                 if (wy > 1) {
                     const below = getBlockWorld(wx, wy - 1, wz);
                     if (below === BLOCKS.AIR || below === BLOCKS.TORCH) {
-                        if (below === BLOCKS.TORCH) {
-                            spawnBlockParticles(wx, wy - 1, wz, BLOCKS.TORCH, 8);
-                        }
+                        if (below === BLOCKS.TORCH) spawnBlockParticles(wx, wy - 1, wz, BLOCKS.TORCH, 6);
+                        setBlockWorld(wx, wy - 1, wz, BLOCKS.WATER, 1, true);
+                        activeWaterCells.add(`${wx},${wy - 1},${wz}`);
+                        continue;
+                    } else if (below === BLOCKS.WATER && getMetaWorld(wx, wy - 1, wz) > 1) {
                         setBlockWorld(wx, wy - 1, wz, BLOCKS.WATER, 1, true);
                         activeWaterCells.add(`${wx},${wy - 1},${wz}`);
                         continue;
                     }
                 }
 
-                // Spread horizontally up to 5 blocks from source/waterfall
+                // 2. Spread horizontally if resting on solid ground or full water
                 if (depth < 5) {
                     const nextDepth = depth + 1;
-                    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-                    for (let i = 0; i < 4; i++) {
-                        const nx = wx + dirs[i][0];
-                        const nz = wz + dirs[i][1];
+                    const horiz = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                    for (const h of horiz) {
+                        const nx = wx + h[0];
+                        const nz = wz + h[1];
                         const nb = getBlockWorld(nx, wy, nz);
                         if (nb === BLOCKS.AIR || nb === BLOCKS.TORCH) {
-                            if (nb === BLOCKS.TORCH) {
-                                spawnBlockParticles(nx, wy, nz, BLOCKS.TORCH, 8);
-                            }
+                            if (nb === BLOCKS.TORCH) spawnBlockParticles(nx, wy, nz, BLOCKS.TORCH, 6);
                             setBlockWorld(nx, wy, nz, BLOCKS.WATER, nextDepth, true);
                             activeWaterCells.add(`${nx},${wy},${nz}`);
                         } else if (nb === BLOCKS.WATER && getMetaWorld(nx, wy, nz) > nextDepth) {
@@ -2072,42 +1658,16 @@
         }
 
         // ==========================================
-        // 7. ZERO-ALLOCATION CHUNK MESHER (SMOOTH WATER SLOPES + 3D TORCHES + AO)
+        // 6. ZERO-ALLOCATION CHUNK MESHER (SLOPED WATER + 3D TORCHES + AO)
         // ==========================================
-        const MAX_SCRATCH_FLOATS = 16 * 24 * 16 * 36 * 9;
-        const MESH_SCRATCH = new Float32Array(MAX_SCRATCH_FLOATS);
-        let scratchCursor = 0;
-
+        const MESH_SCRATCH = new Float32Array(262144); // Pre-allocated vertex buffer (~1MB, zero GC churn)
         const QUAD_UVS = [
             [0, 1], [1, 1], [1, 0],
             [0, 1], [1, 0], [0, 0]
         ];
 
         const FACES = [
-            // +X (Right)
-            {
-                dir: [1, 0, 0],
-                corners: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
-                aoDirs: [
-                    [[1, -1, 0], [1, 0, 1], [1, -1, 1]],
-                    [[1, -1, 0], [1, 0, -1], [1, -1, -1]],
-                    [[1, 1, 0], [1, 0, -1], [1, 1, -1]],
-                    [[1, 1, 0], [1, 0, 1], [1, 1, 1]]
-                ]
-            },
-            // -X (Left)
-            {
-                dir: [-1, 0, 0],
-                corners: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
-                aoDirs: [
-                    [[-1, -1, 0], [-1, 0, -1], [-1, -1, -1]],
-                    [[-1, -1, 0], [-1, 0, 1], [-1, -1, 1]],
-                    [[-1, 1, 0], [-1, 0, 1], [-1, 1, 1]],
-                    [[-1, 1, 0], [-1, 0, -1], [-1, 1, -1]]
-                ]
-            },
-            // +Y (Top)
-            {
+            { // +Y (Top)
                 dir: [0, 1, 0],
                 corners: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
                 aoDirs: [
@@ -2117,8 +1677,7 @@
                     [[-1, 1, 0], [0, 1, -1], [-1, 1, -1]]
                 ]
             },
-            // -Y (Bottom)
-            {
+            { // -Y (Bottom)
                 dir: [0, -1, 0],
                 corners: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
                 aoDirs: [
@@ -2128,8 +1687,27 @@
                     [[-1, -1, 0], [0, -1, 1], [-1, -1, 1]]
                 ]
             },
-            // +Z (Front)
-            {
+            { // +X (Right)
+                dir: [1, 0, 0],
+                corners: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+                aoDirs: [
+                    [[1, -1, 0], [1, 0, 1], [1, -1, 1]],
+                    [[1, -1, 0], [1, 0, -1], [1, -1, -1]],
+                    [[1, 1, 0], [1, 0, -1], [1, 1, -1]],
+                    [[1, 1, 0], [1, 0, 1], [1, 1, 1]]
+                ]
+            },
+            { // -X (Left)
+                dir: [-1, 0, 0],
+                corners: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+                aoDirs: [
+                    [[-1, -1, 0], [-1, 0, -1], [-1, -1, -1]],
+                    [[-1, -1, 0], [-1, 0, 1], [-1, -1, 1]],
+                    [[-1, 1, 0], [-1, 0, 1], [-1, 1, 1]],
+                    [[-1, 1, 0], [-1, 0, -1], [-1, 1, -1]]
+                ]
+            },
+            { // +Z (Front)
                 dir: [0, 0, 1],
                 corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
                 aoDirs: [
@@ -2139,8 +1717,7 @@
                     [[-1, 0, 1], [0, 1, 1], [-1, 1, 1]]
                 ]
             },
-            // -Z (Back)
-            {
+            { // -Z (Back)
                 dir: [0, 0, -1],
                 corners: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
                 aoDirs: [
@@ -2152,46 +1729,7 @@
             }
         ];
 
-        function pushScratchVertex(px, py, pz, u, v, nx, ny, nz, ao) {
-            if (scratchCursor + 9 >= MAX_SCRATCH_FLOATS) return;
-            MESH_SCRATCH[scratchCursor++] = px;
-            MESH_SCRATCH[scratchCursor++] = py;
-            MESH_SCRATCH[scratchCursor++] = pz;
-            MESH_SCRATCH[scratchCursor++] = u;
-            MESH_SCRATCH[scratchCursor++] = v;
-            MESH_SCRATCH[scratchCursor++] = nx;
-            MESH_SCRATCH[scratchCursor++] = ny;
-            MESH_SCRATCH[scratchCursor++] = nz;
-            MESH_SCRATCH[scratchCursor++] = ao;
-        }
-
-        function emitTileQuad(p0, p1, p2, p3, nx, ny, nz, tileIdx, ao0, ao1, ao2, ao3) {
-            const col = tileIdx % ATLAS_COLS;
-            const row = Math.floor(tileIdx / ATLAS_COLS);
-            const eps = 0.0015;
-            const u0 = col / ATLAS_COLS + eps;
-            const v0 = row / ATLAS_ROWS + eps;
-            const u1 = (col + 1) / ATLAS_COLS - eps;
-            const v1 = (row + 1) / ATLAS_ROWS - eps;
-
-            const pts = [p0, p1, p2, p3];
-            const aos = [ao0, ao1, ao2, ao3];
-            const triIdx = [0, 1, 2, 0, 2, 3];
-
-            for (let i = 0; i < 6; i++) {
-                const idx = triIdx[i];
-                const pt = pts[idx];
-                const uv = QUAD_UVS[i];
-                const u = uv[0] === 0 ? u0 : u1;
-                const v = uv[1] === 0 ? v0 : v1;
-                pushScratchVertex(pt[0], pt[1], pt[2], u, v, nx, ny, nz, aos[idx]);
-            }
-        }
-
-        // Smooth 4-corner water height averaging so streams slope continuously
-        function getWaterRawHeight(wx, wy, wz) {
-            const id = getBlockWorld(wx, wy, wz);
-            if (id !== BLOCKS.WATER) return 0;
+        function getWaterHeightAtBlock(wx, wy, wz) {
             if (getBlockWorld(wx, wy + 1, wz) === BLOCKS.WATER) return 1.0;
             const d = getMetaWorld(wx, wy, wz);
             return Math.max(0.14, 0.88 - d * 0.13);
@@ -2204,13 +1742,9 @@
                 for (let dx = -1; dx <= 0; dx++) {
                     const bx = wx + dx;
                     const bz = wz + dz;
-                    if (getBlockWorld(bx, wy + 1, bz) === BLOCKS.WATER) return 1.0;
-                    const b = getBlockWorld(bx, wy, bz);
-                    if (b === BLOCKS.WATER) {
-                        sum += getWaterRawHeight(bx, wy, bz);
-                        count++;
-                    } else if (b === BLOCKS.AIR || b === BLOCKS.TORCH) {
-                        sum += 0.12;
+                    if (getBlockWorld(bx, wy, bz) === BLOCKS.WATER) {
+                        if (getBlockWorld(bx, wy + 1, bz) === BLOCKS.WATER) return 1.0;
+                        sum += getWaterHeightAtBlock(bx, wy, bz);
                         count++;
                     }
                 }
@@ -2218,122 +1752,91 @@
             return count > 0 ? (sum / count) : 0.88;
         }
 
-        // Emit 3D Floor or Wall-Mounted Torch Geometry
-        function emitTorchMesh(wx, wy, wz, meta) {
-            const w = 0.0625; // 1/8 block thick
-            const h = 0.625;
-            let tiltX = 0;
-            let tiltZ = 0;
-            let offX = 0.5;
-            let offY = 0.0;
-            let offZ = 0.5;
+        function emitCustomBox(cursor, x0, y0, z0, x1, y1, z1, tileSide, tileTop, tiltX, tiltZ) {
+            const invC = 1.0 / ATLAS_COLS;
+            const invR = 1.0 / ATLAS_ROWS;
+            const triIdx = [0, 1, 2, 0, 2, 3];
 
-            if (meta === 1) { offX = 0.16; offY = 0.18; tiltZ = -0.38; }
-            else if (meta === 2) { offX = 0.84; offY = 0.18; tiltZ = 0.38; }
-            else if (meta === 3) { offZ = 0.16; offY = 0.18; tiltX = 0.38; }
-            else if (meta === 4) { offZ = 0.84; offY = 0.18; tiltX = -0.38; }
+            for (let f = 0; f < 6; f++) {
+                const face = FACES[f];
+                const tileIdx = (f === 0 || f === 1) ? tileTop : tileSide;
+                const u0 = (tileIdx % ATLAS_COLS) * invC;
+                const v0 = Math.floor(tileIdx / ATLAS_COLS) * invR;
+                const u1 = u0 + invC;
+                const v1 = v0 + invR;
 
-            const tx = (lx, ly, lz) => {
-                let x = lx;
-                let y = ly;
-                let z = lz;
-                if (tiltZ !== 0) {
-                    const nx = x * Math.cos(tiltZ) - y * Math.sin(tiltZ);
-                    const ny = x * Math.sin(tiltZ) + y * Math.cos(tiltZ);
-                    x = nx; y = ny;
+                for (let t = 0; t < 6; t++) {
+                    const c = face.corners[triIdx[t]];
+                    const uv = QUAD_UVS[t];
+                    const py = c[1] === 0 ? y0 : y1;
+                    const hFrac = (py - y0) / Math.max(0.001, (y1 - y0));
+                    const px = (c[0] === 0 ? x0 : x1) + tiltX * hFrac;
+                    const pz = (c[2] === 0 ? z0 : z1) + tiltZ * hFrac;
+
+                    MESH_SCRATCH[cursor++] = px;
+                    MESH_SCRATCH[cursor++] = py;
+                    MESH_SCRATCH[cursor++] = pz;
+                    MESH_SCRATCH[cursor++] = uv[0] === 0 ? u0 : u1;
+                    MESH_SCRATCH[cursor++] = uv[1] === 0 ? v0 : v1;
+                    MESH_SCRATCH[cursor++] = face.dir[0];
+                    MESH_SCRATCH[cursor++] = face.dir[1];
+                    MESH_SCRATCH[cursor++] = face.dir[2];
+                    MESH_SCRATCH[cursor++] = 1.0;
                 }
-                if (tiltX !== 0) {
-                    const nz = z * Math.cos(tiltX) - y * Math.sin(tiltX);
-                    const ny = z * Math.sin(tiltX) + y * Math.cos(tiltX);
-                    z = nz; y = ny;
-                }
-                return [wx + offX + x, wy + offY + y, wz + offZ + z];
-            };
-
-            const b00 = tx(-w, 0, -w), b10 = tx(w, 0, -w), b11 = tx(w, 0, w), b01 = tx(-w, 0, w);
-            const t00 = tx(-w, h, -w), t10 = tx(w, h, -w), t11 = tx(w, h, w), t01 = tx(-w, h, w);
-
-            emitTileQuad(b11, b10, t10, t11, 1, 0, 0, TILES.TORCH_SIDE, 1, 1, 1, 1);
-            emitTileQuad(b00, b01, t01, t00, -1, 0, 0, TILES.TORCH_SIDE, 1, 1, 1, 1);
-            emitTileQuad(b01, b11, t11, t01, 0, 0, 1, TILES.TORCH_SIDE, 1, 1, 1, 1);
-            emitTileQuad(b10, b00, t00, t10, 0, 0, -1, TILES.TORCH_SIDE, 1, 1, 1, 1);
-            emitTileQuad(t01, t11, t10, t00, 0, 1, 0, TILES.TORCH_TOP, 1, 1, 1, 1);
+            }
+            return cursor;
         }
 
         function rebuildChunkMesh(cx, cz) {
             const key = chunkKey(cx, cz);
-            const chunk = generateChunk(cx, cz);
-            scratchCursor = 0;
+            const chunk = chunkMap.get(key);
+            if (!chunk) return;
+
+            let cursor = 0;
+            const invC = 1.0 / ATLAS_COLS;
+            const invR = 1.0 / ATLAS_ROWS;
+            const triIdx = [0, 1, 2, 0, 2, 3];
+            const baseWX = cx * CHUNK_SIZE;
+            const baseWZ = cz * CHUNK_SIZE;
 
             for (let y = 0; y < WORLD_H; y++) {
                 for (let lz = 0; lz < CHUNK_SIZE; lz++) {
-                    const wz = cz * CHUNK_SIZE + lz;
+                    const wz = baseWZ + lz;
                     for (let lx = 0; lx < CHUNK_SIZE; lx++) {
-                        const wx = cx * CHUNK_SIZE + lx;
-                        const idx = (y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx;
-                        const id = chunk.blocks[idx];
+                        const wx = baseWX + lx;
+                        const id = chunk.blocks[(y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
                         if (id === BLOCKS.AIR) continue;
 
+                        // Custom 3D Torch Mesh (Upright or Wall-Mounted at 22 deg)
                         if (id === BLOCKS.TORCH) {
-                            emitTorchMesh(wx, y, wz, chunk.meta[idx]);
-                            continue;
-                        }
-
-                        if (id === BLOCKS.WATER) {
-                            const h00 = getWaterCornerHeight(wx, y, wz);
-                            const h10 = getWaterCornerHeight(wx + 1, y, wz);
-                            const h01 = getWaterCornerHeight(wx, y, wz + 1);
-                            const h11 = getWaterCornerHeight(wx + 1, y, wz + 1);
-                            const myCenterTop = (h00 + h10 + h01 + h11) * 0.25;
-
-                            // Top water surface
-                            if (getBlockWorld(wx, y + 1, wz) !== BLOCKS.WATER) {
-                                emitTileQuad(
-                                    [wx, y + h01, wz + 1],
-                                    [wx + 1, y + h11, wz + 1],
-                                    [wx + 1, y + h10, wz],
-                                    [wx, y + h00, wz],
-                                    0, 1, 0, TILES.WATER, 1, 1, 1, 1
-                                );
-                            }
-
-                            // Water sides (including step-down faces between adjacent water levels)
-                            const sideChecks = [
-                                { dx: 1, dz: 0, nx: 1, nz: 0, p0: [wx + 1, y, wz + 1], p1: [wx + 1, y, wz], t1: h10, t0: h11 },
-                                { dx: -1, dz: 0, nx: -1, nz: 0, p0: [wx, y, wz], p1: [wx, y, wz + 1], t1: h01, t0: h00 },
-                                { dx: 0, dz: 1, nx: 0, nz: 1, p0: [wx, y, wz + 1], p1: [wx + 1, y, wz + 1], t1: h11, t0: h01 },
-                                { dx: 0, dz: -1, nx: 0, nz: -1, p0: [wx + 1, y, wz], p1: [wx, y, wz], t1: h00, t0: h10 }
-                            ];
-
-                            for (let s = 0; s < 4; s++) {
-                                const sc = sideChecks[s];
-                                const nb = getBlockWorld(wx + sc.dx, y, wz + sc.dz);
-                                if (nb === BLOCKS.AIR || nb === BLOCKS.TORCH || nb === BLOCKS.GLASS || nb === BLOCKS.LEAVES) {
-                                    emitTileQuad(
-                                        sc.p0,
-                                        sc.p1,
-                                        [sc.p1[0], y + sc.t1, sc.p1[2]],
-                                        [sc.p0[0], y + sc.t0, sc.p0[2]],
-                                        sc.nx, 0, sc.nz, TILES.WATER, 1, 1, 1, 1
-                                    );
-                                } else if (nb === BLOCKS.WATER) {
-                                    const nbTop = getWaterRawHeight(wx + sc.dx, y, wz + sc.dz);
-                                    if (myCenterTop > nbTop + 0.02) {
-                                        const botY = y + nbTop;
-                                        emitTileQuad(
-                                            [sc.p0[0], botY, sc.p0[2]],
-                                            [sc.p1[0], botY, sc.p1[2]],
-                                            [sc.p1[0], y + sc.t1, sc.p1[2]],
-                                            [sc.p0[0], y + sc.t0, sc.p0[2]],
-                                            sc.nx, 0, sc.nz, TILES.WATER, 1, 1, 1, 1
-                                        );
-                                    }
-                                }
-                            }
+                            const m = chunk.meta[(y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
+                            let ox = 0.4375, oy = 0.0, oz = 0.4375, tiltX = 0, tiltZ = 0;
+                            if (m === 1) { ox = 0.02; oy = 0.18; tiltX = 0.22; }
+                            else if (m === 2) { ox = 0.855; oy = 0.18; tiltX = -0.22; }
+                            else if (m === 3) { oz = 0.02; oy = 0.18; tiltZ = 0.22; }
+                            else if (m === 4) { oz = 0.855; oy = 0.18; tiltZ = -0.22; }
+                            cursor = emitCustomBox(
+                                cursor,
+                                wx + ox, y + oy, wz + oz,
+                                wx + ox + 0.125, y + oy + 0.625, wz + oz + 0.125,
+                                TILES.TORCH_SIDE, TILES.TORCH_TOP, tiltX, tiltZ
+                            );
                             continue;
                         }
 
                         const def = BLOCK_DEF[id];
+                        const isWater = (id === BLOCKS.WATER);
+                        const myWaterH = isWater ? getWaterHeightAtBlock(wx, y, wz) : 1.0;
+
+                        // Precompute 4 smooth water corners if this block is water
+                        let wh00 = 1, wh10 = 1, wh11 = 1, wh01 = 1;
+                        if (isWater) {
+                            wh00 = getWaterCornerHeight(wx, y, wz);
+                            wh10 = getWaterCornerHeight(wx + 1, y, wz);
+                            wh11 = getWaterCornerHeight(wx + 1, y, wz + 1);
+                            wh01 = getWaterCornerHeight(wx, y, wz + 1);
+                        }
+
                         for (let f = 0; f < 6; f++) {
                             const face = FACES[f];
                             const nx = wx + face.dir[0];
@@ -2341,35 +1844,71 @@
                             const nz = wz + face.dir[2];
                             const nb = getBlockWorld(nx, ny, nz);
 
-                            const isTransparent = (id === BLOCKS.GLASS || id === BLOCKS.LEAVES);
-                            if (nb !== BLOCKS.AIR && nb !== BLOCKS.TORCH && nb !== BLOCKS.WATER) {
-                                if (!isTransparent && nb !== BLOCKS.GLASS && nb !== BLOCKS.LEAVES) continue;
-                                if (isTransparent && nb === id) continue;
+                            let waterSideBottomY = y;
+                            if (isWater) {
+                                if (f === 0 && nb === BLOCKS.WATER) continue;
+                                if (f === 1 && (nb === BLOCKS.WATER || isOpaqueForAO(nb))) continue;
+                                if (f >= 2) {
+                                    if (isOpaqueForAO(nb)) continue;
+                                    if (nb === BLOCKS.WATER) {
+                                        const nbWaterH = getWaterHeightAtBlock(nx, ny, nz);
+                                        if (myWaterH <= nbWaterH + 0.01) continue;
+                                        waterSideBottomY = y + nbWaterH;
+                                    }
+                                }
+                            } else {
+                                if (nb !== BLOCKS.AIR && nb !== BLOCKS.TORCH && nb !== BLOCKS.WATER &&
+                                    !(nb === BLOCKS.GLASS && id !== BLOCKS.GLASS) &&
+                                    !(nb === BLOCKS.LEAVES && id !== BLOCKS.LEAVES)) {
+                                    continue;
+                                }
                             }
 
-                            let tileIdx = def.side;
-                            if (f === 2) tileIdx = def.top;
-                            else if (f === 3) tileIdx = def.bot;
+                            const tileIdx = f === 0 ? def.top : (f === 1 ? def.bot : def.side);
+                            const u0 = (tileIdx % ATLAS_COLS) * invC;
+                            const v0 = Math.floor(tileIdx / ATLAS_COLS) * invR;
+                            const u1 = u0 + invC;
+                            const v1 = v0 + invR;
 
-                            const aos = [1, 1, 1, 1];
-                            for (let c = 0; c < 4; c++) {
-                                const ad = face.aoDirs[c];
-                                const s1 = isOpaqueForAO(getBlockWorld(wx + ad[0][0], y + ad[0][1], wz + ad[0][2])) ? 1 : 0;
-                                const s2 = isOpaqueForAO(getBlockWorld(wx + ad[1][0], y + ad[1][1], wz + ad[1][2])) ? 1 : 0;
-                                const cr = isOpaqueForAO(getBlockWorld(wx + ad[2][0], y + ad[2][1], wz + ad[2][2])) ? 1 : 0;
-                                const occ = (s1 && s2) ? 3 : (s1 + s2 + cr);
-                                aos[c] = 1.0 - occ * 0.14;
+                            const cornerAO = [1.0, 1.0, 1.0, 1.0];
+                            if (!isWater) {
+                                for (let c = 0; c < 4; c++) {
+                                    const ad = face.aoDirs[c];
+                                    const s1 = isOpaqueForAO(getBlockWorld(wx + ad[0][0], y + ad[0][1], wz + ad[0][2])) ? 1 : 0;
+                                    const s2 = isOpaqueForAO(getBlockWorld(wx + ad[1][0], y + ad[1][1], wz + ad[1][2])) ? 1 : 0;
+                                    const cr = isOpaqueForAO(getBlockWorld(wx + ad[2][0], y + ad[2][1], wz + ad[2][2])) ? 1 : 0;
+                                    const occ = (s1 && s2) ? 3 : (s1 + s2 + cr);
+                                    cornerAO[c] = 1.0 - occ * 0.14;
+                                }
                             }
 
-                            const c0 = face.corners[0], c1 = face.corners[1], c2 = face.corners[2], c3 = face.corners[3];
-                            emitTileQuad(
-                                [wx + c0[0], y + c0[1], wz + c0[2]],
-                                [wx + c1[0], y + c1[1], wz + c1[2]],
-                                [wx + c2[0], y + c2[1], wz + c2[2]],
-                                [wx + c3[0], y + c3[1], wz + c3[2]],
-                                face.dir[0], face.dir[1], face.dir[2],
-                                tileIdx, aos[0], aos[1], aos[2], aos[3]
-                            );
+                            for (let t = 0; t < 6; t++) {
+                                const ci = triIdx[t];
+                                const c = face.corners[ci];
+                                const uv = QUAD_UVS[t];
+
+                                let py = y + c[1];
+                                if (isWater) {
+                                    if (c[1] === 1) {
+                                        if (c[0] === 0 && c[2] === 0) py = y + wh00;
+                                        else if (c[0] === 1 && c[2] === 0) py = y + wh10;
+                                        else if (c[0] === 1 && c[2] === 1) py = y + wh11;
+                                        else py = y + wh01;
+                                    } else if (f >= 2) {
+                                        py = waterSideBottomY;
+                                    }
+                                }
+
+                                MESH_SCRATCH[cursor++] = wx + c[0];
+                                MESH_SCRATCH[cursor++] = py;
+                                MESH_SCRATCH[cursor++] = wz + c[2];
+                                MESH_SCRATCH[cursor++] = uv[0] === 0 ? u0 : u1;
+                                MESH_SCRATCH[cursor++] = uv[1] === 0 ? v0 : v1;
+                                MESH_SCRATCH[cursor++] = face.dir[0];
+                                MESH_SCRATCH[cursor++] = face.dir[1];
+                                MESH_SCRATCH[cursor++] = face.dir[2];
+                                MESH_SCRATCH[cursor++] = cornerAO[ci];
+                            }
                         }
                     }
                 }
@@ -2380,76 +1919,334 @@
                 entry = { vbo: gl.createBuffer(), vertexCount: 0 };
                 chunkGpuBuffers.set(key, entry);
             }
-
+            entry.vertexCount = cursor / 9;
             gl.bindBuffer(gl.ARRAY_BUFFER, entry.vbo);
-            gl.bufferData(gl.ARRAY_BUFFER, MESH_SCRATCH.subarray(0, scratchCursor), gl.STATIC_DRAW);
-            entry.vertexCount = scratchCursor / 9;
-            chunk.dirty = false;
+            gl.bufferData(gl.ARRAY_BUFFER, MESH_SCRATCH.subarray(0, cursor), gl.STATIC_DRAW);
         }
 
-        function queueChunkRebuild(cx, cz, highPriority = false) {
-            const key = chunkKey(cx, cz);
-            if (queuedChunkKeys.has(key)) return;
-            queuedChunkKeys.add(key);
-            if (highPriority) chunkBuildQueue.unshift({ cx, cz, key });
-            else chunkBuildQueue.push({ cx, cz, key });
+        // Budgeted 3x3 Chunk Streaming + Explicit VRAM Cleanup
+        let lastCenterCX = null;
+        let lastCenterCZ = null;
+
+        function ensureActiveChunks(immediate = false) {
+            const ccx = worldToChunkCoord(player.x);
+            const ccz = worldToChunkCoord(player.z);
+
+            if (ccx === lastCenterCX && ccz === lastCenterCZ && !immediate) return;
+            lastCenterCX = ccx;
+            lastCenterCZ = ccz;
+
+            syncSlidingWindowToGPU(ccx, ccz);
+            lightsDirty = true;
+
+            const neededKeys = new Set();
+            for (let dz = -ACTIVE_RADIUS; dz <= ACTIVE_RADIUS; dz++) {
+                for (let dx = -ACTIVE_RADIUS; dx <= ACTIVE_RADIUS; dx++) {
+                    const cx = ccx + dx;
+                    const cz = ccz + dz;
+                    const key = chunkKey(cx, cz);
+                    neededKeys.add(key);
+
+                    generateChunk(cx, cz);
+                    if (!chunkGpuBuffers.has(key)) {
+                        if (immediate) {
+                            rebuildChunkMesh(cx, cz);
+                        } else if (!pendingChunkBuildSet.has(key)) {
+                            pendingChunkBuildSet.add(key);
+                            pendingChunkBuildQueue.push([cx, cz]);
+                        }
+                    }
+                }
+            }
+
+            // Free GPU buffers outside active 3x3 window to stay well under watchOS WebKit VRAM limits
+            for (const [key, entry] of chunkGpuBuffers.entries()) {
+                if (!neededKeys.has(key)) {
+                    gl.deleteBuffer(entry.vbo);
+                    chunkGpuBuffers.delete(key);
+                    if (!modifiedChunkKeys.has(key)) {
+                        chunkMap.delete(key);
+                    }
+                }
+            }
         }
 
         function processBudgetedChunkQueue(maxPerFrame = 1) {
             let built = 0;
-            while (chunkBuildQueue.length > 0 && built < maxPerFrame) {
-                const item = chunkBuildQueue.shift();
-                queuedChunkKeys.delete(item.key);
-                rebuildChunkMesh(item.cx, item.cz);
-                built++;
+            while (pendingChunkBuildQueue.length > 0 && built < maxPerFrame) {
+                const [cx, cz] = pendingChunkBuildQueue.shift();
+                const key = chunkKey(cx, cz);
+                pendingChunkBuildSet.delete(key);
+                if (Math.abs(cx - lastCenterCX) <= ACTIVE_RADIUS && Math.abs(cz - lastCenterCZ) <= ACTIVE_RADIUS) {
+                    rebuildChunkMesh(cx, cz);
+                    built++;
+                }
             }
         }
 
-        let lastCenterCX = null;
-        let lastCenterCZ = null;
+        // ==========================================
+        // 7. ASYNCHRONOUS PERSISTENT WORLD SAVING (IndexedDB + localStorage)
+        // ==========================================
+        const DB_NAME = 'watchcraft_db';
+        const STORE_NAME = 'world_save';
+        const LS_FALLBACK_KEY = 'watchcraft_save_v1';
+        let dbInstance = null;
+        let hasExistingSave = false;
+        let autoSaveTimer = null;
 
-        function ensureActiveChunks(forceImmediate = false) {
-            const ccx = worldToChunkCoord(player.x);
-            const ccz = worldToChunkCoord(player.z);
-
-            if (ccx !== lastCenterCX || ccz !== lastCenterCZ) {
-                lastCenterCX = ccx;
-                lastCenterCZ = ccz;
-
-                // Free GPU buffers outside active radius + 1 to stay well within watchOS VRAM limits
-                for (const [key, entry] of chunkGpuBuffers.entries()) {
-                    const parts = key.split(',');
-                    const kcx = parseInt(parts[0], 10);
-                    const kcz = parseInt(parts[1], 10);
-                    if (Math.abs(kcx - ccx) > ACTIVE_RADIUS + 1 || Math.abs(kcz - ccz) > ACTIVE_RADIUS + 1) {
-                        if (entry && entry.vbo) gl.deleteBuffer(entry.vbo);
-                        chunkGpuBuffers.delete(key);
-                    }
+        function openSaveDB() {
+            return new Promise((resolve) => {
+                if (!window.indexedDB) {
+                    resolve(null);
+                    return;
                 }
+                try {
+                    const req = indexedDB.open(DB_NAME, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            db.createObjectStore(STORE_NAME);
+                        }
+                    };
+                    req.onsuccess = (e) => resolve(e.target.result);
+                    req.onerror = () => resolve(null);
+                } catch (_) {
+                    resolve(null);
+                }
+            });
+        }
 
-                for (let dz = -ACTIVE_RADIUS; dz <= ACTIVE_RADIUS; dz++) {
-                    for (let dx = -ACTIVE_RADIUS; dx <= ACTIVE_RADIUS; dx++) {
-                        const cx = ccx + dx;
-                        const cz = ccz + dz;
-                        const chunk = generateChunk(cx, cz);
-                        const key = chunkKey(cx, cz);
-                        if (chunk.dirty || !chunkGpuBuffers.has(key)) {
-                            if (forceImmediate) rebuildChunkMesh(cx, cz);
-                            else queueChunkRebuild(cx, cz, false);
+        function uint8ToBase64(u8) {
+            let bin = '';
+            for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+            return btoa(bin);
+        }
+
+        function base64ToUint8(b64) {
+            const bin = atob(b64);
+            const u8 = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+            return u8;
+        }
+
+        function flashSaveIndicator() {
+            const dot = document.getElementById('save-dot');
+            if (!dot) return;
+            dot.style.opacity = '1';
+            setTimeout(() => { dot.style.opacity = '0'; }, 650);
+        }
+
+        function scheduleAutoSave() {
+            if (!gameStarted) return;
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                flushWorldSave();
+            }, 2500);
+        }
+
+        async function flushWorldSave() {
+            if (!gameStarted) return;
+            clearTimeout(autoSaveTimer);
+
+            const metaPayload = {
+                x: player.x,
+                y: player.y,
+                z: player.z,
+                yaw: player.yaw,
+                pitch: player.pitch,
+                flying: player.flying,
+                dayTime: dayTime,
+                selectedBlockId: selectedBlockId,
+                modifiedKeys: Array.from(modifiedChunkKeys)
+            };
+
+            if (!dbInstance) dbInstance = await openSaveDB();
+
+            if (dbInstance) {
+                try {
+                    const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    store.put(metaPayload, 'meta');
+                    for (const key of pendingSaveChunkKeys) {
+                        const ch = chunkMap.get(key);
+                        if (ch) {
+                            store.put({ cx: ch.cx, cz: ch.cz, blocks: ch.blocks, meta: ch.meta }, `chunk:${key}`);
                         }
                     }
+                    pendingSaveChunkKeys.clear();
+                    hasExistingSave = true;
+                    flashSaveIndicator();
+                    return;
+                } catch (_) {
+                    // Fall through to localStorage fallback
                 }
+            }
 
-                syncSlidingWindowToGPU(ccx, ccz);
-                lightsDirty = true;
+            // Compact localStorage fallback
+            try {
+                const chunksObj = {};
+                for (const key of modifiedChunkKeys) {
+                    const ch = chunkMap.get(key);
+                    if (ch) {
+                        chunksObj[key] = {
+                            cx: ch.cx,
+                            cz: ch.cz,
+                            b: uint8ToBase64(ch.blocks),
+                            m: uint8ToBase64(ch.meta)
+                        };
+                    }
+                }
+                localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify({ meta: metaPayload, chunks: chunksObj }));
+                pendingSaveChunkKeys.clear();
+                hasExistingSave = true;
+                flashSaveIndicator();
+            } catch (_) {
+                // Ignore quota warnings
             }
         }
 
+        async function loadSavedWorldState() {
+            if (!dbInstance) dbInstance = await openSaveDB();
+
+            if (dbInstance) {
+                try {
+                    const loaded = await new Promise((resolve) => {
+                        const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+                        const store = tx.objectStore(STORE_NAME);
+                        const metaReq = store.get('meta');
+                        metaReq.onsuccess = () => {
+                            const meta = metaReq.result;
+                            if (!meta) { resolve(null); return; }
+                            const keys = meta.modifiedKeys || [];
+                            if (keys.length === 0) { resolve({ meta, chunks: [] }); return; }
+                            const chunks = [];
+                            let rem = keys.length;
+                            for (const k of keys) {
+                                const cReq = store.get(`chunk:${k}`);
+                                cReq.onsuccess = () => {
+                                    if (cReq.result) chunks.push(cReq.result);
+                                    if (--rem === 0) resolve({ meta, chunks });
+                                };
+                                cReq.onerror = () => {
+                                    if (--rem === 0) resolve({ meta, chunks });
+                                };
+                            }
+                        };
+                        metaReq.onerror = () => resolve(null);
+                    });
+
+                    if (loaded && loaded.meta) {
+                        applyLoadedState(loaded.meta, loaded.chunks);
+                        return;
+                    }
+                } catch (_) {
+                    // Fall through to localStorage
+                }
+            }
+
+            try {
+                const raw = localStorage.getItem(LS_FALLBACK_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.meta) return;
+                const chunks = [];
+                for (const key of Object.keys(parsed.chunks || {})) {
+                    const c = parsed.chunks[key];
+                    chunks.push({
+                        cx: c.cx,
+                        cz: c.cz,
+                        blocks: base64ToUint8(c.b),
+                        meta: base64ToUint8(c.m)
+                    });
+                }
+                applyLoadedState(parsed.meta, chunks);
+            } catch (_) {
+                // Ignore corrupt save
+            }
+        }
+
+        function applyLoadedState(meta, chunks) {
+            player.x = meta.x ?? 8.5;
+            player.y = meta.y ?? 14.0;
+            player.z = meta.z ?? 8.5;
+            player.yaw = meta.yaw ?? -0.55;
+            player.pitch = meta.pitch ?? -0.18;
+            player.flying = !!meta.flying;
+            dayTime = meta.dayTime ?? 0.18;
+            if (meta.selectedBlockId && BLOCK_DEF[meta.selectedBlockId]) {
+                selectedBlockId = meta.selectedBlockId;
+            }
+
+            for (const ch of chunks) {
+                const key = chunkKey(ch.cx, ch.cz);
+                chunkMap.set(key, {
+                    cx: ch.cx,
+                    cz: ch.cz,
+                    blocks: new Uint8Array(ch.blocks),
+                    meta: new Uint8Array(ch.meta)
+                });
+                modifiedChunkKeys.add(key);
+            }
+
+            hasExistingSave = true;
+            const btnReset = document.getElementById('btn-new-world');
+            if (btnReset) btnReset.style.display = 'block';
+        }
+
+        async function clearSavedWorldAndReset() {
+            clearTimeout(autoSaveTimer);
+            modifiedChunkKeys.clear();
+            pendingSaveChunkKeys.clear();
+            activeWaterCells.clear();
+
+            if (!dbInstance) dbInstance = await openSaveDB();
+            if (dbInstance) {
+                try {
+                    const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+                    tx.objectStore(STORE_NAME).clear();
+                } catch (_) {}
+            }
+            try { localStorage.removeItem(LS_FALLBACK_KEY); } catch (_) {}
+
+            for (const entry of chunkGpuBuffers.values()) {
+                gl.deleteBuffer(entry.vbo);
+            }
+            chunkGpuBuffers.clear();
+            chunkMap.clear();
+
+            player.x = 8.5;
+            player.y = 14.0;
+            player.z = 8.5;
+            player.vx = 0;
+            player.vy = 0;
+            player.vz = 0;
+            player.yaw = -0.55;
+            player.pitch = -0.18;
+            player.flying = false;
+            dayTime = 0.18;
+            selectedBlockId = BLOCKS.COBBLESTONE;
+            hasExistingSave = false;
+
+            document.getElementById('btn-new-world').style.display = 'none';
+            updateBlockSwatch();
+            lastCenterCX = null;
+            lastCenterCZ = null;
+            ensureActiveChunks(true);
+            refreshActiveLightSources(true);
+            showToast('World Reset');
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') flushWorldSave();
+        });
+        window.addEventListener('pagehide', () => flushWorldSave());
+
         // ==========================================
-        // 8. THROTTLED ORE & TORCH POINT LIGHT SCANNER
+        // 8. THROTTLED ORE & TORCH POINT LIGHT SCANNER (TOP 8 CLOSEST)
         // ==========================================
-        const oreLightPosArr = new Float32Array(16 * 4);
-        const oreLightColArr = new Float32Array(16 * 4);
+        const oreLightPosArr = new Float32Array(8 * 4);
+        const oreLightColArr = new Float32Array(8 * 4);
+        let activeOreLightCount = 0;
         let lightsDirty = true;
         let lastLightScanBX = null;
         let lastLightScanBY = null;
@@ -2469,7 +2266,7 @@
             lastLightScanBZ = bz;
 
             const found = [];
-            const rXZ = 13;
+            const rXZ = 12;
             for (let y = 1; y < WORLD_H; y++) {
                 for (let dz = -rXZ; dz <= rXZ; dz++) {
                     const wz = bz + dz;
@@ -2485,7 +2282,6 @@
                                 z: wz + 0.5,
                                 r: id === BLOCKS.TORCH ? 12.5 : 8.5,
                                 col: glow,
-                                isTorch: id === BLOCKS.TORCH,
                                 d2
                             });
                         }
@@ -2497,7 +2293,8 @@
             oreLightPosArr.fill(0);
             oreLightColArr.fill(0);
 
-            const count = Math.min(16, found.length);
+            const count = Math.min(8, found.length);
+            activeOreLightCount = count;
             for (let i = 0; i < count; i++) {
                 const f = found[i];
                 oreLightPosArr[i * 4 + 0] = f.x;
@@ -2513,14 +2310,14 @@
         }
 
         // ==========================================
-        // 9. 3D BLOCK-BREAK & FLAME PARTICLES
+        // 9. SINGLE-BATCH 3D BLOCK-BREAK PARTICLES
         // ==========================================
-        const MAX_PARTICLES = 160;
+        const MAX_PARTICLES = 120;
         const particles = [];
         const particleBuf = gl.createBuffer();
         const particleData = new Float32Array(MAX_PARTICLES * 36 * 9);
 
-        function spawnBlockParticles(wx, wy, wz, blockId, count = 18) {
+        function spawnBlockParticles(wx, wy, wz, blockId, count = 16) {
             const def = BLOCK_DEF[blockId] || BLOCK_DEF[BLOCKS.STONE];
             for (let i = 0; i < count; i++) {
                 if (particles.length >= MAX_PARTICLES) particles.shift();
@@ -2538,8 +2335,8 @@
                     vy: 1.6 + Math.random() * 3.2,
                     vz: (Math.random() - 0.5) * 4.2,
                     size: 0.08 + Math.random() * 0.07,
-                    life: 0.55 + Math.random() * 0.3,
-                    maxLife: 0.85,
+                    life: 0.55 + Math.random() * 0.25,
+                    maxLife: 0.8,
                     u0: (col + subX) / ATLAS_COLS,
                     v0: (row + subY) / ATLAS_ROWS,
                     u1: (col + subX + 0.25) / ATLAS_COLS,
@@ -2552,6 +2349,8 @@
             if (particles.length === 0) return;
 
             let cursor = 0;
+            const triIdx = [0, 1, 2, 0, 2, 3];
+
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.life -= dt;
@@ -2573,11 +2372,9 @@
                 }
 
                 const s = p.size * Math.min(1.0, p.life / (p.maxLife * 0.4));
-                const hs = s * 0.5;
 
                 for (let f = 0; f < 6; f++) {
                     const face = FACES[f];
-                    const triIdx = [0, 1, 2, 0, 2, 3];
                     for (let t = 0; t < 6; t++) {
                         const c = face.corners[triIdx[t]];
                         const uv = QUAD_UVS[t];
@@ -2603,7 +2400,7 @@
         }
 
         // ==========================================
-        // 10. PLAYER STATE, COLLISION, RAYCAST & CREATIVE INVENTORY
+        // 10. PLAYER STATE, RAYCAST & CREATIVE INVENTORY
         // ==========================================
         const player = {
             x: 8.5,
@@ -2621,10 +2418,9 @@
         let selectedBlockId = BLOCKS.COBBLESTONE;
         let gameStarted = false;
         let inventoryOpen = false;
-        let dayTime = 0.18; // Start in crisp morning light with long angled shadows
+        let dayTime = 0.18;
         const DAY_CYCLE_SECONDS = 600;
 
-        // Toast Helper
         const toastEl = document.getElementById('toast');
         let toastTimer = null;
         function showToast(msg) {
@@ -2633,10 +2429,9 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 toastEl.style.opacity = '0';
-            }, 1350);
+            }, 1300);
         }
 
-        // Render block swatch preview onto a 16x16 canvas
         function renderBlockIconToCanvas(targetCanvas, blockId) {
             const ctx = targetCanvas.getContext('2d');
             ctx.imageSmoothingEnabled = false;
@@ -2707,7 +2502,6 @@
             closeCreativeInventory();
         });
 
-        // Time-of-Day Skip Button
         document.getElementById('btn-time').addEventListener('click', (e) => {
             e.stopPropagation();
             if (dayTime < 0.24) { dayTime = 0.25; showToast('High Noon'); }
@@ -2717,7 +2511,6 @@
             scheduleAutoSave();
         });
 
-        // Voxel DDA Raycast (4.8 block reach)
         function raycastVoxel() {
             const eyeX = player.x;
             const eyeY = player.y + 1.52;
@@ -2789,11 +2582,10 @@
                 showToast('Bedrock is unbreakable');
                 return;
             }
-            spawnBlockParticles(hit.bx, hit.by, hit.bz, hit.id, 18);
+            spawnBlockParticles(hit.bx, hit.by, hit.bz, hit.id, 16);
             setBlockWorld(hit.bx, hit.by, hit.bz, BLOCKS.AIR, 0, true);
             wakeWaterAround(hit.bx, hit.by, hit.bz);
 
-            // Pop off any attached torches if supporting block was removed
             const torchChecks = [
                 [hit.bx, hit.by + 1, hit.bz, 0],
                 [hit.bx + 1, hit.by, hit.bz, 1],
@@ -2820,7 +2612,6 @@
             const existing = getBlockWorld(px, py, pz);
             if (existing !== BLOCKS.AIR && existing !== BLOCKS.WATER) return;
 
-            // Prevent placing solid blocks inside player's hitbox
             if (isSolidBlock(selectedBlockId)) {
                 const pMinX = player.x - 0.28, pMaxX = player.x + 0.28;
                 const pMinY = player.y, pMaxY = player.y + 1.72;
@@ -2832,7 +2623,7 @@
 
             let meta = 0;
             if (selectedBlockId === BLOCKS.TORCH) {
-                if (hit.ny === -1) return; // Can't hang torches upside down
+                if (hit.ny === -1) return;
                 if (hit.ny === 1) meta = 0;
                 else if (hit.nx === 1) meta = 1;
                 else if (hit.nx === -1) meta = 2;
@@ -2884,6 +2675,7 @@
             calibrateNeutralTilt();
         });
 
+        const tiltDotEl = document.getElementById('tilt-dot');
         function handleOrientation(e) {
             if (e.beta === null || e.gamma === null) return;
             hasGyro = true;
@@ -2909,13 +2701,11 @@
             tiltMoveX = normAxis(dGamma);
             tiltMoveZ = normAxis(dBeta);
 
-            const dot = document.getElementById('tilt-dot');
-            if (dot) {
-                dot.style.transform = `translate(${tiltMoveX * 8}px, ${tiltMoveZ * 8}px)`;
+            if (tiltDotEl) {
+                tiltDotEl.style.transform = `translate3d(${(tiltMoveX * 8).toFixed(1)}px, ${(tiltMoveZ * 8).toFixed(1)}px, 0)`;
             }
         }
 
-        // Fly Mode Toggle & Altitude Controls
         const flyBadge = document.getElementById('fly-badge');
         const flyControls = document.getElementById('fly-controls');
         let flyAscend = 0;
@@ -2964,7 +2754,7 @@
             }
         }
 
-        // Touch Look, Tap-to-Jump, and Strict >6px Drag-vs-Hold Block Breaking
+        // Strict >6px Drag-vs-Hold Touch Separation
         const breakRing = document.getElementById('break-ring');
         const breakCircle = document.getElementById('break-circle');
         const RING_CIRCUMFERENCE = 69.115;
@@ -2994,7 +2784,7 @@
 
         function startHoldBreak() {
             cancelHoldBreak();
-            const holdDuration = 380;
+            const holdDuration = 350;
             const start = performance.now();
             breakRing.style.opacity = '1';
 
@@ -3118,7 +2908,6 @@
             player.vx += (wishVX - player.vx) * Math.min(1, dt * 14);
             player.vz += (wishVZ - player.vz) * Math.min(1, dt * 14);
 
-            // Horizontal X with smooth 1-block auto-step
             const nextX = player.x + player.vx * dt;
             if (!collidesAt(nextX, player.y, player.z)) {
                 player.x = nextX;
@@ -3129,7 +2918,6 @@
                 player.vx = 0;
             }
 
-            // Horizontal Z with smooth 1-block auto-step
             const nextZ = player.z + player.vz * dt;
             if (!collidesAt(player.x, player.y, nextZ)) {
                 player.z = nextZ;
@@ -3140,7 +2928,6 @@
                 player.vz = 0;
             }
 
-            // Vertical Movement
             if (player.flying) {
                 let vertInput = flyAscend;
                 if (keysPressed['KeyE']) vertInput += 1;
@@ -3163,7 +2950,6 @@
                 }
             }
 
-            // Trigger debounced auto-save when player explores >= 3 blocks
             const curBX = Math.floor(player.x);
             const curBZ = Math.floor(player.z);
             if (Math.abs(curBX - lastSavedBX) >= 3 || Math.abs(curBZ - lastSavedBZ) >= 3) {
@@ -3219,12 +3005,12 @@
             const dx = centerX - player.x;
             const dz = centerZ - player.z;
             const distSq = dx * dx + dz * dz;
-            if (distSq < 18.0 * 18.0) return true; // Always render nearby chunks
+            if (distSq < 16.0 * 16.0) return true;
             const fx = Math.sin(player.yaw);
             const fz = -Math.cos(player.yaw);
             const dist = Math.sqrt(distSq);
             const dot = (dx * fx + dz * fz) / dist;
-            return dot > 0.22;
+            return dot > 0.24;
         }
 
         function lerpVec3(a, b, t) {
@@ -3244,7 +3030,6 @@
             const orbLen = Math.hypot(sunX, sunY, sunZ);
             const sunOrbDir = [sunX / orbLen, sunY / orbLen, sunZ / orbLen];
 
-            // Light source direction flips to Moon when Sun dips below horizon
             const isNight = sunY < -0.05;
             const lightRaw = isNight ? [-sunX, -sunY, -sunZ] : [sunX, Math.max(0.16, sunY), sunZ];
             const lLen = Math.hypot(lightRaw[0], lightRaw[1], lightRaw[2]);
@@ -3255,7 +3040,7 @@
 
             const nightTop = [0.03, 0.05, 0.12];
             const dayTop = [0.24, 0.56, 0.94];
-            let skyTop = lerpVec3(nightTop, dayTop, dayFactor);
+            const skyTop = lerpVec3(nightTop, dayTop, dayFactor);
 
             const nightHoriz = [0.06, 0.10, 0.20];
             const dayHoriz = [0.64, 0.83, 0.98];
@@ -3268,7 +3053,7 @@
                 Math.min(1, skyHorizon[2] + sunsetTint[2] * 0.35)
             ];
 
-            let sunColor = isNight
+            const sunColor = isNight
                 ? [0.22, 0.30, 0.48]
                 : lerpVec3([1.0, 0.52, 0.24], [1.05, 1.02, 0.96], Math.min(1, Math.max(0, sunY * 2.5)));
 
@@ -3303,10 +3088,9 @@
         }
 
         // ==========================================
-        // 14. MAIN RENDER LOOP & STARTUP
+        // 14. MAIN 60 FPS RENDER LOOP & STARTUP
         // ==========================================
         const fpsLabel = document.getElementById('fps-label');
-        const coordsLabel = document.getElementById('coords-label');
         const btnTime = document.getElementById('btn-time');
         let lastFrameTime = performance.now();
         let fpsFrames = 0;
@@ -3320,7 +3104,6 @@
             fpsTimer += dt;
             if (fpsTimer >= 0.5) {
                 fpsLabel.textContent = String(Math.round(fpsFrames / fpsTimer));
-                coordsLabel.textContent = `${Math.floor(player.x)},${Math.floor(player.z)}`;
                 fpsFrames = 0;
                 fpsTimer = 0;
             }
@@ -3353,7 +3136,6 @@
                 eyePos[2] + camForward[2]
             ];
 
-            // Camera basis vectors for Sky Dome
             let rx = -camForward[2], ry = 0, rz = camForward[0];
             const rLen = Math.hypot(rx, rz) || 1;
             rx /= rLen; rz /= rLen;
@@ -3362,12 +3144,12 @@
             const uz = rx * camForward[1] - ry * camForward[0];
 
             const fovRad = 72 * Math.PI / 180;
-            const proj = mat4Perspective(fovRad, 1.0, 0.1, 80.0);
+            const proj = mat4Perspective(fovRad, 1.0, 0.1, 44.0);
             const view = mat4LookAt(eyePos, target, [0, 1, 0]);
 
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-            // Pass 1: Render Sky Dome
+            // Pass 1: Sky Dome
             gl.disable(gl.DEPTH_TEST);
             gl.depthMask(false);
             gl.useProgram(skyProg);
@@ -3386,7 +3168,7 @@
             gl.uniform1f(skyLoc.uTime, now * 0.001);
             gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-            // Pass 2: Render Frustum-Culled Voxel Chunks
+            // Pass 2: Frustum-Culled 3x3 Voxel Chunks
             gl.enable(gl.DEPTH_TEST);
             gl.depthMask(true);
             gl.enable(gl.BLEND);
@@ -3402,6 +3184,7 @@
             gl.uniform1f(loc.uShadowMult, cel.shadowMult);
             gl.uniform3fv(loc.uFogColor, cel.skyHorizon);
             gl.uniform3fv(loc.uEyePos, eyePos);
+            gl.uniform1i(loc.uOreLightCount, activeOreLightCount);
             gl.uniform4fv(loc.uOreLights, oreLightPosArr);
             gl.uniform4fv(loc.uOreColors, oreLightColArr);
 
@@ -3422,7 +3205,7 @@
                 }
             }
 
-            // Pass 3: Render 3D Block-Break Particles
+            // Pass 3: Single-Batch 3D Block-Break Particles
             updateAndRenderParticles(dt);
 
             requestAnimationFrame(renderLoop);
@@ -3458,7 +3241,6 @@
             await clearSavedWorldAndReset();
         });
 
-        // Boot Engine: Restore saved state before building initial 5x5 world
         window.onload = async function () {
             buildCreativeInventoryUI();
             await loadSavedWorldState();
