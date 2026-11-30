@@ -43,7 +43,7 @@
             height: 100%;
         }
 
-        /* Minimalist Hardware-Composited HUD (Zero backdrop-filter) */
+        /* Hardware-Composited HUD (Zero CSS backdrop-filter blur) */
         #hud {
             position: absolute;
             inset: 0;
@@ -82,7 +82,7 @@
         .hud-btn {
             pointer-events: auto;
             position: absolute;
-            background: rgba(18, 22, 30, 0.84);
+            background: rgba(18, 22, 30, 0.86);
             border: 1px solid rgba(255, 255, 255, 0.22);
             color: #f8fafc;
             border-radius: 10px;
@@ -96,27 +96,62 @@
 
         .hud-btn:active {
             transform: scale(0.92);
-            background: rgba(45, 55, 72, 0.92);
+            background: rgba(45, 55, 72, 0.94);
         }
 
-        /* Top-Left: Calibrate Gyro + Save Indicator + FPS */
-        #btn-calibrate {
+        /* Top-Left Pill: Calibrate Gyro + Save Dot + Live FPS + FANCY/FAST Toggle */
+        #top-left-pill {
+            pointer-events: auto;
+            position: absolute;
             top: 6px;
             left: 6px;
             height: 28px;
-            padding: 0 8px;
-            font-size: 11px;
+            background: rgba(18, 22, 30, 0.86);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            padding: 0 6px;
             gap: 5px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #f8fafc;
+        }
+
+        #btn-calibrate {
+            cursor: pointer;
+            padding: 2px 3px;
+            font-size: 12px;
+            line-height: 1;
         }
 
         #save-dot {
-            width: 6px;
-            height: 6px;
+            width: 5px;
+            height: 5px;
             border-radius: 50%;
             background: #4ade80;
-            box-shadow: 0 0 6px #4ade80;
+            box-shadow: 0 0 5px #4ade80;
             opacity: 0;
             transition: opacity 0.25s ease;
+        }
+
+        #fps-label {
+            color: #4ade80;
+            font-variant-numeric: tabular-nums;
+            min-width: 16px;
+            text-align: center;
+        }
+
+        #btn-gfx {
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+            border-radius: 6px;
+            padding: 2px 5px;
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            cursor: pointer;
         }
 
         /* Top-Center: Quick Time Skip */
@@ -158,7 +193,7 @@
             height: 36px;
             border-radius: 12px;
             font-size: 20px;
-            background: rgba(34, 197, 94, 0.86);
+            background: rgba(34, 197, 94, 0.88);
             border-color: rgba(187, 247, 208, 0.55);
         }
 
@@ -171,7 +206,7 @@
             height: 26px;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.24);
-            background: rgba(18, 22, 30, 0.84);
+            background: rgba(18, 22, 30, 0.86);
         }
 
         #tilt-dot {
@@ -203,7 +238,7 @@
             width: 30px;
             height: 30px;
             border-radius: 9px;
-            background: rgba(18, 22, 30, 0.84);
+            background: rgba(18, 22, 30, 0.86);
             border: 1px solid rgba(56, 189, 248, 0.65);
             color: #38bdf8;
             font-size: 13px;
@@ -218,7 +253,7 @@
             top: 38px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(18, 22, 30, 0.84);
+            background: rgba(18, 22, 30, 0.86);
             border: 1px solid rgba(56, 189, 248, 0.5);
             color: #38bdf8;
             font-size: 9px;
@@ -234,7 +269,7 @@
             bottom: 48px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(18, 22, 30, 0.9);
+            background: rgba(18, 22, 30, 0.92);
             color: #f1f5f9;
             font-size: 10px;
             font-weight: 600;
@@ -265,7 +300,7 @@
             align-items: center;
             justify-content: space-between;
             padding: 6px 8px;
-            background: rgba(24, 30, 42, 0.95);
+            background: rgba(24, 30, 42, 0.96);
             border-bottom: 1px solid rgba(255, 255, 255, 0.12);
         }
 
@@ -284,7 +319,7 @@
             height: 22px;
             border-radius: 6px;
             border: 1px solid rgba(255, 255, 255, 0.2);
-            background: rgba(239, 68, 68, 0.85);
+            background: rgba(239, 68, 68, 0.88);
             color: #fff;
             font-size: 11px;
             font-weight: 800;
@@ -309,7 +344,7 @@
         .inv-slot {
             aspect-ratio: 1 / 1;
             border-radius: 7px;
-            background: rgba(26, 33, 46, 0.9);
+            background: rgba(26, 33, 46, 0.92);
             border: 1.5px solid rgba(255, 255, 255, 0.14);
             padding: 3px;
             display: flex;
@@ -320,7 +355,7 @@
 
         .inv-slot.active {
             border-color: #4ade80;
-            background: rgba(34, 197, 94, 0.25);
+            background: rgba(34, 197, 94, 0.26);
         }
 
         .inv-slot canvas {
@@ -418,11 +453,14 @@
     <div id="watch-frame">
         <canvas id="glcanvas"></canvas>
 
-        <!-- Minimalist HUD -->
+        <!-- Minimalist Hardware-Composited HUD -->
         <div id="hud">
-            <button id="btn-calibrate" class="hud-btn" title="Recalibrate Neutral Wrist Tilt">
-                <span>⌖</span><span id="save-dot"></span><span id="fps-label">60</span>
-            </button>
+            <div id="top-left-pill">
+                <span id="btn-calibrate" title="Recalibrate Neutral Wrist Tilt">⌖</span>
+                <span id="save-dot"></span>
+                <span id="fps-label">60</span>
+                <button id="btn-gfx" title="Toggle Fancy Shadows vs Fast Mode">FANCY</button>
+            </div>
 
             <button id="btn-time" class="hud-btn" title="Skip Time of Day">☀</button>
 
@@ -467,7 +505,7 @@
         <!-- Launch & Gyroscope Permission Overlay -->
         <div id="launch-overlay">
             <div class="title-logo">WATCHCRAFT 1:1</div>
-            <div class="subtitle">Apple Watch SE Optimized &bull; 60 FPS WebGL<br>Razor-Sharp GPU Shadows &bull; Auto-Save</div>
+            <div class="subtitle">Apple Watch SE Tile-GPU Engine &bull; 60 FPS<br>Multi-Layer Culling &bull; Sharp Shadows</div>
             <button id="btn-start">PLAY (ENABLE TILT)</button>
             <button id="btn-new-world">NEW WORLD (RESET SAVE)</button>
             <div class="controls-hint">
@@ -480,7 +518,7 @@
 
     <script>
         // ==========================================
-        // 1. ENGINE CONSTANTS & BLOCK REGISTRY (37 BLOCKS)
+        // 1. ENGINE CONSTANTS & MINECRAFT 0.9.5 BLOCK REGISTRY
         // ==========================================
         const CHUNK_SIZE = 16;
         const WORLD_H = 24;
@@ -620,7 +658,6 @@
             [BLOCKS.BEDROCK]: { name: 'Bedrock', top: TILES.BEDROCK, side: TILES.BEDROCK, bot: TILES.BEDROCK }
         };
 
-        // 36 Placeable Blocks in the Creative Inventory
         const PLACEABLE_BLOCKS = [
             BLOCKS.GRASS, BLOCKS.DIRT, BLOCKS.STONE, BLOCKS.COBBLESTONE, BLOCKS.MOSSY_COBBLE,
             BLOCKS.GRANITE, BLOCKS.POLISHED_GRANITE, BLOCKS.ANDESITE, BLOCKS.POLISHED_ANDESITE, BLOCKS.DIORITE,
@@ -632,7 +669,6 @@
             BLOCKS.TNT
         ];
 
-        // Glowing Light Emissions (R, G, B, Intensity)
         const GLOW_BLOCKS = {
             [BLOCKS.TORCH]: [1.0, 0.74, 0.34, 1.38],
             [BLOCKS.GLOWSTONE]: [1.0, 0.86, 0.48, 1.30],
@@ -885,7 +921,7 @@
         }
 
         // ==========================================
-        // 3. WEBGL SETUP & STREAMLINED GLSL ES 1.00 SHADERS
+        // 3. WEBGL SETUP & APPLE TILE-GPU SHADERS (6-FLOAT COMPACT VERTICES)
         // ==========================================
         const canvas = document.getElementById('glcanvas');
         const gl = canvas.getContext('webgl', {
@@ -899,8 +935,7 @@
         function resizeCanvas() {
             const frame = document.getElementById('watch-frame');
             const rect = frame.getBoundingClientRect();
-            const dpr = 1.0; // Locked 1.0x native pixel density for 50-60 FPS on Apple Watch SE
-            const size = Math.max(128, Math.floor(rect.width * dpr));
+            const size = Math.max(128, Math.floor(rect.width)); // 1.0x native pixel ratio
             if (canvas.width !== size || canvas.height !== size) {
                 canvas.width = size;
                 canvas.height = size;
@@ -910,37 +945,35 @@
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
+        // Compact 6-float vertex stride: aPos(3), aUV(2), aShadeData(1 = normalIdx * 2.0 + light)
         const VS_SOURCE = `
             attribute vec3 aPos;
             attribute vec2 aUV;
-            attribute vec3 aNormal;
-            attribute float aAO;
+            attribute float aShadeData;
 
             uniform mat4 uProj;
             uniform mat4 uView;
 
             varying vec2 vUV;
-            varying vec3 vNormal;
             varying vec3 vWorldPos;
-            varying float vAO;
+            varying float vShadeData;
 
             void main() {
                 vUV = aUV;
-                vNormal = aNormal;
                 vWorldPos = aPos;
-                vAO = aAO;
+                vShadeData = aShadeData;
                 gl_Position = uProj * uView * vec4(aPos, 1.0);
             }
         `;
 
-        // Backface-aware 12-step razor-sharp diagonal shadow ray-marcher + 8 unrolled point lights
+        // Apple Tile-GPU Optimized mediump Fragment Shader:
+        // Decodes normal index (0..5) + AO, 8-step sharp diagonal shadow ray-march, 4 closest point lights
         const FS_SOURCE = `
             precision mediump float;
 
             varying vec2 vUV;
-            varying vec3 vNormal;
             varying vec3 vWorldPos;
-            varying float vAO;
+            varying float vShadeData;
 
             uniform sampler2D uTex;
             uniform sampler2D uWorldTex;
@@ -951,12 +984,22 @@
             uniform float uShadowMult;
             uniform vec3 uFogColor;
             uniform vec3 uEyePos;
+            uniform int uFancyShadows;
             uniform int uOreLightCount;
-            uniform vec4 uOreLights[8];
-            uniform vec4 uOreColors[8];
+            uniform vec4 uOreLights[4];
+            uniform vec4 uOreColors[4];
 
             const float INV_WIN_SIZE = 1.0 / 48.0;
             const float INV_TEX_H = 1.0 / 1152.0;
+
+            vec3 decodeNormal(float idx) {
+                if (idx < 0.5) return vec3(0.0, 1.0, 0.0);
+                if (idx < 1.5) return vec3(0.0, -1.0, 0.0);
+                if (idx < 2.5) return vec3(1.0, 0.0, 0.0);
+                if (idx < 3.5) return vec3(-1.0, 0.0, 0.0);
+                if (idx < 4.5) return vec3(0.0, 0.0, 1.0);
+                return vec3(0.0, 0.0, -1.0);
+            }
 
             bool isBlockShadowCaster(vec3 p) {
                 vec3 lp = p - uWinOrigin;
@@ -972,9 +1015,9 @@
             }
 
             float computeSharpShadow(vec3 worldPos, vec3 norm) {
-                vec3 rayPos = worldPos + norm * 0.04;
-                vec3 stepVec = uSunDir * 0.62;
-                for (int i = 0; i < 12; i++) {
+                vec3 rayPos = worldPos + norm * 0.05;
+                vec3 stepVec = uSunDir * 0.85;
+                for (int i = 0; i < 8; i++) {
                     rayPos += stepVec;
                     if (rayPos.y >= 24.0) return 1.0;
                     if (rayPos.y < 0.0) return uShadowMult;
@@ -1003,34 +1046,32 @@
                 vec4 texel = texture2D(uTex, vUV);
                 if (texel.a < 0.1) discard;
 
-                vec3 n = normalize(vNormal);
-                float ndotl = max(0.0, dot(n, uSunDir));
+                float normIdx = floor(vShadeData * 0.5 + 0.05);
+                float ao = vShadeData - normIdx * 2.0;
+                vec3 n = decodeNormal(normIdx);
 
-                // Backface-aware early exit: skip 12-step shadow ray-march on unlit faces
-                float shadow = (ndotl > 0.005 && vWorldPos.y > 0.05)
-                    ? computeSharpShadow(vWorldPos, n)
-                    : uShadowMult;
+                float ndotl = max(0.0, dot(n, uSunDir));
+                float shadow = 1.0;
+                if (uFancyShadows == 1) {
+                    shadow = (ndotl > 0.01 && vWorldPos.y > 0.05)
+                        ? computeSharpShadow(vWorldPos, n)
+                        : uShadowMult;
+                }
 
                 vec3 directLight = uSunColor * (ndotl * shadow);
                 vec3 hemiAmbient = uAmbientColor * (0.85 + 0.15 * n.y);
-                vec3 skyLight = (hemiAmbient + directLight) * vAO;
+                vec3 skyLight = (hemiAmbient + directLight) * ao;
 
-                // Subtle miner headlamp in underground caverns
                 vec3 toEye = uEyePos - vWorldPos;
                 float eyeDist = length(toEye);
-                float headlamp = max(0.0, 1.0 - eyeDist / 9.5) * 0.24 * vAO;
+                float headlamp = max(0.0, 1.0 - eyeDist / 9.0) * 0.22 * ao;
                 vec3 totalLight = skyLight + vec3(headlamp * 1.05, headlamp * 0.96, headlamp * 0.84);
 
-                // Unrolled 8 closest glowing ore/torch point lights with altitude early exit
                 if (uOreLightCount > 0 && vWorldPos.y <= 21.0) {
                     totalLight += evalOreLight(uOreLights[0], uOreColors[0], vWorldPos, n);
                     totalLight += evalOreLight(uOreLights[1], uOreColors[1], vWorldPos, n);
                     totalLight += evalOreLight(uOreLights[2], uOreColors[2], vWorldPos, n);
                     totalLight += evalOreLight(uOreLights[3], uOreColors[3], vWorldPos, n);
-                    totalLight += evalOreLight(uOreLights[4], uOreColors[4], vWorldPos, n);
-                    totalLight += evalOreLight(uOreLights[5], uOreColors[5], vWorldPos, n);
-                    totalLight += evalOreLight(uOreLights[6], uOreColors[6], vWorldPos, n);
-                    totalLight += evalOreLight(uOreLights[7], uOreColors[7], vWorldPos, n);
                 }
 
                 vec3 litColor = texel.rgb * totalLight;
@@ -1041,13 +1082,13 @@
             }
         `;
 
-        // Celestial Sky Dome Shader (Gradient + Sunset Glow + Twinkling Stars + Square Sun & Moon)
+        // Celestial Sky Dome Shader (Drawn LAST with gl.LEQUAL for Hardware Early-Z Culling)
         const SKY_VS_SOURCE = `
             attribute vec2 aQuad;
             varying vec2 vScreen;
             void main() {
                 vScreen = aQuad;
-                gl_Position = vec4(aQuad, 0.999, 1.0);
+                gl_Position = vec4(aQuad, 1.0, 1.0);
             }
         `;
 
@@ -1174,8 +1215,7 @@
         const loc = {
             aPos: gl.getAttribLocation(prog, 'aPos'),
             aUV: gl.getAttribLocation(prog, 'aUV'),
-            aNormal: gl.getAttribLocation(prog, 'aNormal'),
-            aAO: gl.getAttribLocation(prog, 'aAO'),
+            aShadeData: gl.getAttribLocation(prog, 'aShadeData'),
             uProj: gl.getUniformLocation(prog, 'uProj'),
             uView: gl.getUniformLocation(prog, 'uView'),
             uTex: gl.getUniformLocation(prog, 'uTex'),
@@ -1187,6 +1227,7 @@
             uShadowMult: gl.getUniformLocation(prog, 'uShadowMult'),
             uFogColor: gl.getUniformLocation(prog, 'uFogColor'),
             uEyePos: gl.getUniformLocation(prog, 'uEyePos'),
+            uFancyShadows: gl.getUniformLocation(prog, 'uFancyShadows'),
             uOreLightCount: gl.getUniformLocation(prog, 'uOreLightCount'),
             uOreLights: gl.getUniformLocation(prog, 'uOreLights'),
             uOreColors: gl.getUniformLocation(prog, 'uOreColors')
@@ -1298,7 +1339,8 @@
 
             const blocks = new Uint8Array(CHUNK_SIZE * WORLD_H * CHUNK_SIZE);
             const meta = new Uint8Array(CHUNK_SIZE * WORLD_H * CHUNK_SIZE);
-            const chunk = { cx, cz, blocks, meta };
+            const surfaceY = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE);
+            const chunk = { cx, cz, blocks, meta, surfaceY };
             chunkMap.set(key, chunk);
 
             const idxAt = (lx, y, lz) => (y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx;
@@ -1309,7 +1351,6 @@
                 for (let lx = 0; lx < CHUNK_SIZE; lx++) {
                     const wx = cx * CHUNK_SIZE + lx;
 
-                    // Flatten spawn plateau slightly around (8, 8)
                     const distSpawn = Math.hypot(wx - 8, wz - 8);
                     const n = fbm2D(wx, wz);
                     let surfY = Math.floor(6 + n * 10);
@@ -1318,6 +1359,7 @@
                         surfY = Math.round(11 * (1 - blend) + surfY * blend);
                     }
                     surfY = Math.max(4, Math.min(18, surfY));
+                    surfaceY[lz * CHUNK_SIZE + lx] = surfY;
 
                     for (let y = 0; y < WORLD_H; y++) {
                         if (y === 0) {
@@ -1341,7 +1383,6 @@
                             } else if (y >= surfY - 2) {
                                 blocks[idxAt(lx, y, lz)] = (surfY <= waterLevel + 1) ? BLOCKS.SAND : BLOCKS.DIRT;
                             } else {
-                                // Underground Stone + 0.9.5 Stone Pockets + Scarce Realistic Ores
                                 const oreRoll = hash3D(wx * 1.3, y * 1.7, wz * 1.3);
                                 const pocket = noise3D(wx * 0.16, y * 0.16, wz * 0.16);
                                 if (y <= 5 && oreRoll > 0.986) {
@@ -1370,7 +1411,7 @@
                             }
                         } else if (y <= waterLevel) {
                             blocks[idxAt(lx, y, lz)] = BLOCKS.WATER;
-                            meta[idxAt(lx, y, lz)] = 0; // Full source block
+                            meta[idxAt(lx, y, lz)] = 0;
                         }
                     }
 
@@ -1412,7 +1453,6 @@
                         meta[idxAt(lx, y, lz)] = m;
                     }
                 };
-                // Starter Oak & Cobble Cottage at (3..7, 12, 3..7)
                 for (let x = 3; x <= 7; x++) {
                     for (let z = 3; z <= 7; z++) {
                         setLocal(x, 11, z, BLOCKS.COBBLESTONE);
@@ -1429,19 +1469,18 @@
                         setLocal(7, y, z, BLOCKS.OAK_PLANKS);
                     }
                 }
-                // Doorway + Glass Window + Interior Torch & Crafting Table
                 setLocal(5, 12, 7, BLOCKS.AIR);
                 setLocal(5, 13, 7, BLOCKS.AIR);
                 setLocal(7, 13, 5, BLOCKS.GLASS);
                 setLocal(4, 12, 4, BLOCKS.CRAFTING_TABLE);
-                setLocal(6, 13, 4, BLOCKS.TORCH, 4); // Mounted on north wall
+                setLocal(6, 13, 4, BLOCKS.TORCH, 4);
                 for (let x = 2; x <= 8; x++) {
                     for (let z = 2; z <= 8; z++) {
                         setLocal(x, 15, z, BLOCKS.BRICK);
                     }
                 }
 
-                // Tall Stone Brick Archway to showcase sharp diagonal shadows
+                // Tall Stone Brick Archway
                 for (let y = 12; y <= 17; y++) {
                     setLocal(11, y, 4, BLOCKS.STONE_BRICKS);
                     setLocal(14, y, 4, BLOCKS.STONE_BRICKS);
@@ -1450,15 +1489,16 @@
                     setLocal(x, 17, 4, BLOCKS.STONE_BRICKS);
                 }
 
-                // Stepped Cave Ravine Entrance at (12..14, 10..13)
+                // Stepped Cave Ravine Entrance
                 for (let step = 0; step < 5; step++) {
                     const rz = 10 + step;
-                    const topCut = 11;
                     const botCut = Math.max(4, 10 - step);
-                    for (let y = botCut; y <= topCut; y++) {
+                    for (let y = botCut; y <= 11; y++) {
                         setLocal(12, y, rz, BLOCKS.AIR);
                         setLocal(13, y, rz, BLOCKS.AIR);
                     }
+                    surfaceY[rz * CHUNK_SIZE + 12] = botCut - 1;
+                    surfaceY[rz * CHUNK_SIZE + 13] = botCut - 1;
                 }
                 setLocal(12, 6, 14, BLOCKS.TORCH, 0);
             }
@@ -1494,8 +1534,7 @@
             if (lx < 0 || lx >= WINDOW_SIZE || wy < 0 || wy >= WORLD_H || lz < 0 || lz >= WINDOW_SIZE) return;
             const texY = wy * WINDOW_SIZE + lz;
             const offset = (texY * WINDOW_SIZE + lx) * 4;
-            const val = isShadowCaster(blockId) ? 255 : 0;
-            worldTexData[offset + 3] = val;
+            worldTexData[offset + 3] = isShadowCaster(blockId) ? 255 : 0;
 
             gl.activeTexture(gl.TEXTURE1);
             gl.bindTexture(gl.TEXTURE_2D, worldTex);
@@ -1563,6 +1602,12 @@
             chunk.blocks[idx] = id;
             chunk.meta[idx] = metaVal;
 
+            // Update surfaceY if digging down from surface so cave culling opens immediately
+            const surfIdx = lz * CHUNK_SIZE + lx;
+            if (id === BLOCKS.AIR && wy <= chunk.surfaceY[surfIdx]) {
+                chunk.surfaceY[surfIdx] = Math.max(1, wy - 1);
+            }
+
             updateWorldTexVoxel(wx, wy, wz, id);
             if (GLOW_BLOCKS[prevId] || GLOW_BLOCKS[id]) {
                 lightsDirty = true;
@@ -1571,7 +1616,6 @@
                 markChunkModified(cx, cz);
             }
 
-            // Rebuild target chunk & neighbor chunks if edited on border
             rebuildChunkMesh(cx, cz);
             if (lx === 0) rebuildChunkMesh(cx - 1, cz);
             if (lx === CHUNK_SIZE - 1) rebuildChunkMesh(cx + 1, cz);
@@ -1601,7 +1645,7 @@
         function stepWaterSimulation(dt) {
             if (activeWaterCells.size === 0) return;
             waterTickAccum += dt;
-            if (waterTickAccum < 0.15) return;
+            if (waterTickAccum < 0.16) return;
             waterTickAccum = 0;
 
             const batch = [];
@@ -1609,7 +1653,7 @@
             for (const key of activeWaterCells) {
                 batch.push(key);
                 activeWaterCells.delete(key);
-                if (++count >= 64) break;
+                if (++count >= 48) break;
             }
 
             for (const key of batch) {
@@ -1619,9 +1663,8 @@
                 const wz = parseInt(parts[2], 10);
 
                 if (getBlockWorld(wx, wy, wz) !== BLOCKS.WATER) continue;
-                const depth = getMetaWorld(wx, wy, wz); // 0 = source, 1..5 = flowing
+                const depth = getMetaWorld(wx, wy, wz);
 
-                // 1. Flow downward first
                 if (wy > 1) {
                     const below = getBlockWorld(wx, wy - 1, wz);
                     if (below === BLOCKS.AIR || below === BLOCKS.TORCH) {
@@ -1636,7 +1679,6 @@
                     }
                 }
 
-                // 2. Spread horizontally if resting on solid ground or full water
                 if (depth < 5) {
                     const nextDepth = depth + 1;
                     const horiz = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1658,16 +1700,19 @@
         }
 
         // ==========================================
-        // 6. ZERO-ALLOCATION CHUNK MESHER (SLOPED WATER + 3D TORCHES + AO)
+        // 6. MULTI-LAYER CULLING & 6-FLOAT COMPACT CHUNK MESHER
         // ==========================================
-        const MESH_SCRATCH = new Float32Array(262144); // Pre-allocated vertex buffer (~1MB, zero GC churn)
+        // 6 floats per vertex: x, y, z, u, v, shadeData (normalIdx * 2.0 + ao)
+        const VERTEX_FLOATS = 6;
+        const MESH_SCRATCH = new Float32Array(196608);
         const QUAD_UVS = [
             [0, 1], [1, 1], [1, 0],
             [0, 1], [1, 0], [0, 0]
         ];
 
+        // Counter-Clockwise (CCW) front-facing winding order for hardware gl.CULL_FACE
         const FACES = [
-            { // +Y (Top)
+            { // 0: +Y (Top)
                 dir: [0, 1, 0],
                 corners: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
                 aoDirs: [
@@ -1677,7 +1722,7 @@
                     [[-1, 1, 0], [0, 1, -1], [-1, 1, -1]]
                 ]
             },
-            { // -Y (Bottom)
+            { // 1: -Y (Bottom)
                 dir: [0, -1, 0],
                 corners: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
                 aoDirs: [
@@ -1687,7 +1732,7 @@
                     [[-1, -1, 0], [0, -1, 1], [-1, -1, 1]]
                 ]
             },
-            { // +X (Right)
+            { // 2: +X (Right)
                 dir: [1, 0, 0],
                 corners: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
                 aoDirs: [
@@ -1697,7 +1742,7 @@
                     [[1, 1, 0], [1, 0, 1], [1, 1, 1]]
                 ]
             },
-            { // -X (Left)
+            { // 3: -X (Left)
                 dir: [-1, 0, 0],
                 corners: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
                 aoDirs: [
@@ -1707,7 +1752,7 @@
                     [[-1, 1, 0], [-1, 0, -1], [-1, 1, -1]]
                 ]
             },
-            { // +Z (Front)
+            { // 4: +Z (Front)
                 dir: [0, 0, 1],
                 corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
                 aoDirs: [
@@ -1717,7 +1762,7 @@
                     [[-1, 0, 1], [0, 1, 1], [-1, 1, 1]]
                 ]
             },
-            { // -Z (Back)
+            { // 5: -Z (Back)
                 dir: [0, 0, -1],
                 corners: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
                 aoDirs: [
@@ -1764,6 +1809,7 @@
                 const v0 = Math.floor(tileIdx / ATLAS_COLS) * invR;
                 const u1 = u0 + invC;
                 const v1 = v0 + invR;
+                const packedShade = f * 2.0 + 1.0;
 
                 for (let t = 0; t < 6; t++) {
                     const c = face.corners[triIdx[t]];
@@ -1778,13 +1824,21 @@
                     MESH_SCRATCH[cursor++] = pz;
                     MESH_SCRATCH[cursor++] = uv[0] === 0 ? u0 : u1;
                     MESH_SCRATCH[cursor++] = uv[1] === 0 ? v0 : v1;
-                    MESH_SCRATCH[cursor++] = face.dir[0];
-                    MESH_SCRATCH[cursor++] = face.dir[1];
-                    MESH_SCRATCH[cursor++] = face.dir[2];
-                    MESH_SCRATCH[cursor++] = 1.0;
+                    MESH_SCRATCH[cursor++] = packedShade;
                 }
             }
             return cursor;
+        }
+
+        // Sealed Underground Cave Culling: skips meshing sealed subterranean pockets while player is above ground
+        let playerUndergroundMode = false;
+
+        function isCaveAirVisible(chunk, lx, y, lz, wx, wz) {
+            if (playerUndergroundMode) return true;
+            if (chunk.cx === 0 && chunk.cz === 0 && lx >= 10 && lz >= 8) return true; // Keep spawn ravine open
+            const surfY = chunk.surfaceY[lz * CHUNK_SIZE + lx];
+            if (y >= surfY - 2) return true;
+            return false;
         }
 
         function rebuildChunkMesh(cx, cz) {
@@ -1799,7 +1853,7 @@
             const baseWX = cx * CHUNK_SIZE;
             const baseWZ = cz * CHUNK_SIZE;
 
-            for (let y = 0; y < WORLD_H; y++) {
+            for (let y = 1; y < WORLD_H; y++) { // Skip y=0 underside bedrock faces
                 for (let lz = 0; lz < CHUNK_SIZE; lz++) {
                     const wz = baseWZ + lz;
                     for (let lx = 0; lx < CHUNK_SIZE; lx++) {
@@ -1807,7 +1861,6 @@
                         const id = chunk.blocks[(y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
                         if (id === BLOCKS.AIR) continue;
 
-                        // Custom 3D Torch Mesh (Upright or Wall-Mounted at 22 deg)
                         if (id === BLOCKS.TORCH) {
                             const m = chunk.meta[(y * CHUNK_SIZE + lz) * CHUNK_SIZE + lx];
                             let ox = 0.4375, oy = 0.0, oz = 0.4375, tiltX = 0, tiltZ = 0;
@@ -1828,7 +1881,6 @@
                         const isWater = (id === BLOCKS.WATER);
                         const myWaterH = isWater ? getWaterHeightAtBlock(wx, y, wz) : 1.0;
 
-                        // Precompute 4 smooth water corners if this block is water
                         let wh00 = 1, wh10 = 1, wh11 = 1, wh01 = 1;
                         if (isWater) {
                             wh00 = getWaterCornerHeight(wx, y, wz);
@@ -1857,7 +1909,9 @@
                                     }
                                 }
                             } else {
-                                if (nb !== BLOCKS.AIR && nb !== BLOCKS.TORCH && nb !== BLOCKS.WATER &&
+                                if (nb === BLOCKS.AIR) {
+                                    if (!isCaveAirVisible(chunk, lx, y, lz, wx, wz)) continue;
+                                } else if (nb !== BLOCKS.TORCH && nb !== BLOCKS.WATER &&
                                     !(nb === BLOCKS.GLASS && id !== BLOCKS.GLASS) &&
                                     !(nb === BLOCKS.LEAVES && id !== BLOCKS.LEAVES)) {
                                     continue;
@@ -1904,10 +1958,7 @@
                                 MESH_SCRATCH[cursor++] = wz + c[2];
                                 MESH_SCRATCH[cursor++] = uv[0] === 0 ? u0 : u1;
                                 MESH_SCRATCH[cursor++] = uv[1] === 0 ? v0 : v1;
-                                MESH_SCRATCH[cursor++] = face.dir[0];
-                                MESH_SCRATCH[cursor++] = face.dir[1];
-                                MESH_SCRATCH[cursor++] = face.dir[2];
-                                MESH_SCRATCH[cursor++] = cornerAO[ci];
+                                MESH_SCRATCH[cursor++] = f * 2.0 + cornerAO[ci];
                             }
                         }
                     }
@@ -1919,18 +1970,28 @@
                 entry = { vbo: gl.createBuffer(), vertexCount: 0 };
                 chunkGpuBuffers.set(key, entry);
             }
-            entry.vertexCount = cursor / 9;
+            entry.vertexCount = cursor / VERTEX_FLOATS;
             gl.bindBuffer(gl.ARRAY_BUFFER, entry.vbo);
             gl.bufferData(gl.ARRAY_BUFFER, MESH_SCRATCH.subarray(0, cursor), gl.STATIC_DRAW);
         }
 
-        // Budgeted 3x3 Chunk Streaming + Explicit VRAM Cleanup
+        // Budgeted 3x3 Chunk Streaming + Cave-Altitude Mesh Toggle + Explicit VRAM Cleanup
         let lastCenterCX = null;
         let lastCenterCZ = null;
 
         function ensureActiveChunks(immediate = false) {
             const ccx = worldToChunkCoord(player.x);
             const ccz = worldToChunkCoord(player.z);
+            const nowUnderground = player.y < 11.2;
+
+            if (nowUnderground !== playerUndergroundMode) {
+                playerUndergroundMode = nowUnderground;
+                for (let dz = -ACTIVE_RADIUS; dz <= ACTIVE_RADIUS; dz++) {
+                    for (let dx = -ACTIVE_RADIUS; dx <= ACTIVE_RADIUS; dx++) {
+                        rebuildChunkMesh(ccx + dx, ccz + dz);
+                    }
+                }
+            }
 
             if (ccx === lastCenterCX && ccz === lastCenterCZ && !immediate) return;
             lastCenterCX = ccx;
@@ -1959,7 +2020,6 @@
                 }
             }
 
-            // Free GPU buffers outside active 3x3 window to stay well under watchOS WebKit VRAM limits
             for (const [key, entry] of chunkGpuBuffers.entries()) {
                 if (!neededKeys.has(key)) {
                     gl.deleteBuffer(entry.vbo);
@@ -2070,19 +2130,22 @@
                     for (const key of pendingSaveChunkKeys) {
                         const ch = chunkMap.get(key);
                         if (ch) {
-                            store.put({ cx: ch.cx, cz: ch.cz, blocks: ch.blocks, meta: ch.meta }, `chunk:${key}`);
+                            store.put({
+                                cx: ch.cx,
+                                cz: ch.cz,
+                                blocks: ch.blocks,
+                                meta: ch.meta,
+                                surfaceY: ch.surfaceY
+                            }, `chunk:${key}`);
                         }
                     }
                     pendingSaveChunkKeys.clear();
                     hasExistingSave = true;
                     flashSaveIndicator();
                     return;
-                } catch (_) {
-                    // Fall through to localStorage fallback
-                }
+                } catch (_) {}
             }
 
-            // Compact localStorage fallback
             try {
                 const chunksObj = {};
                 for (const key of modifiedChunkKeys) {
@@ -2092,7 +2155,8 @@
                             cx: ch.cx,
                             cz: ch.cz,
                             b: uint8ToBase64(ch.blocks),
-                            m: uint8ToBase64(ch.meta)
+                            m: uint8ToBase64(ch.meta),
+                            s: uint8ToBase64(ch.surfaceY)
                         };
                     }
                 }
@@ -2100,9 +2164,7 @@
                 pendingSaveChunkKeys.clear();
                 hasExistingSave = true;
                 flashSaveIndicator();
-            } catch (_) {
-                // Ignore quota warnings
-            }
+            } catch (_) {}
         }
 
         async function loadSavedWorldState() {
@@ -2139,9 +2201,7 @@
                         applyLoadedState(loaded.meta, loaded.chunks);
                         return;
                     }
-                } catch (_) {
-                    // Fall through to localStorage
-                }
+                } catch (_) {}
             }
 
             try {
@@ -2156,13 +2216,12 @@
                         cx: c.cx,
                         cz: c.cz,
                         blocks: base64ToUint8(c.b),
-                        meta: base64ToUint8(c.m)
+                        meta: base64ToUint8(c.m),
+                        surfaceY: c.s ? base64ToUint8(c.s) : new Uint8Array(256).fill(11)
                     });
                 }
                 applyLoadedState(parsed.meta, chunks);
-            } catch (_) {
-                // Ignore corrupt save
-            }
+            } catch (_) {}
         }
 
         function applyLoadedState(meta, chunks) {
@@ -2183,7 +2242,8 @@
                     cx: ch.cx,
                     cz: ch.cz,
                     blocks: new Uint8Array(ch.blocks),
-                    meta: new Uint8Array(ch.meta)
+                    meta: new Uint8Array(ch.meta),
+                    surfaceY: ch.surfaceY ? new Uint8Array(ch.surfaceY) : new Uint8Array(256).fill(11)
                 });
                 modifiedChunkKeys.add(key);
             }
@@ -2242,10 +2302,10 @@
         window.addEventListener('pagehide', () => flushWorldSave());
 
         // ==========================================
-        // 8. THROTTLED ORE & TORCH POINT LIGHT SCANNER (TOP 8 CLOSEST)
+        // 8. THROTTLED ORE & TORCH POINT LIGHT SCANNER (TOP 4 CLOSEST)
         // ==========================================
-        const oreLightPosArr = new Float32Array(8 * 4);
-        const oreLightColArr = new Float32Array(8 * 4);
+        const oreLightPosArr = new Float32Array(4 * 4);
+        const oreLightColArr = new Float32Array(4 * 4);
         let activeOreLightCount = 0;
         let lightsDirty = true;
         let lastLightScanBX = null;
@@ -2266,7 +2326,7 @@
             lastLightScanBZ = bz;
 
             const found = [];
-            const rXZ = 12;
+            const rXZ = 11;
             for (let y = 1; y < WORLD_H; y++) {
                 for (let dz = -rXZ; dz <= rXZ; dz++) {
                     const wz = bz + dz;
@@ -2293,7 +2353,7 @@
             oreLightPosArr.fill(0);
             oreLightColArr.fill(0);
 
-            const count = Math.min(8, found.length);
+            const count = Math.min(4, found.length);
             activeOreLightCount = count;
             for (let i = 0; i < count; i++) {
                 const f = found[i];
@@ -2310,14 +2370,14 @@
         }
 
         // ==========================================
-        // 9. SINGLE-BATCH 3D BLOCK-BREAK PARTICLES
+        // 9. SINGLE-BATCH 3D BLOCK-BREAK PARTICLES (6-FLOAT STRIDE)
         // ==========================================
-        const MAX_PARTICLES = 120;
+        const MAX_PARTICLES = 100;
         const particles = [];
         const particleBuf = gl.createBuffer();
-        const particleData = new Float32Array(MAX_PARTICLES * 36 * 9);
+        const particleData = new Float32Array(MAX_PARTICLES * 36 * VERTEX_FLOATS);
 
-        function spawnBlockParticles(wx, wy, wz, blockId, count = 16) {
+        function spawnBlockParticles(wx, wy, wz, blockId, count = 14) {
             const def = BLOCK_DEF[blockId] || BLOCK_DEF[BLOCKS.STONE];
             for (let i = 0; i < count; i++) {
                 if (particles.length >= MAX_PARTICLES) particles.shift();
@@ -2375,6 +2435,7 @@
 
                 for (let f = 0; f < 6; f++) {
                     const face = FACES[f];
+                    const packedShade = f * 2.0 + 1.0;
                     for (let t = 0; t < 6; t++) {
                         const c = face.corners[triIdx[t]];
                         const uv = QUAD_UVS[t];
@@ -2383,10 +2444,7 @@
                         particleData[cursor++] = p.z + (c[2] - 0.5) * s;
                         particleData[cursor++] = uv[0] === 0 ? p.u0 : p.u1;
                         particleData[cursor++] = uv[1] === 0 ? p.v0 : p.v1;
-                        particleData[cursor++] = face.dir[0];
-                        particleData[cursor++] = face.dir[1];
-                        particleData[cursor++] = face.dir[2];
-                        particleData[cursor++] = 1.0;
+                        particleData[cursor++] = packedShade;
                     }
                 }
             }
@@ -2396,7 +2454,7 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, particleBuf);
             gl.bufferData(gl.ARRAY_BUFFER, particleData.subarray(0, cursor), gl.DYNAMIC_DRAW);
             bindVertexAttributes();
-            gl.drawArrays(gl.TRIANGLES, 0, cursor / 9);
+            gl.drawArrays(gl.TRIANGLES, 0, cursor / VERTEX_FLOATS);
         }
 
         // ==========================================
@@ -2418,6 +2476,7 @@
         let selectedBlockId = BLOCKS.COBBLESTONE;
         let gameStarted = false;
         let inventoryOpen = false;
+        let fancyShadows = 1;
         let dayTime = 0.18;
         const DAY_CYCLE_SECONDS = 600;
 
@@ -2431,6 +2490,14 @@
                 toastEl.style.opacity = '0';
             }, 1300);
         }
+
+        const btnGfx = document.getElementById('btn-gfx');
+        btnGfx.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fancyShadows = fancyShadows === 1 ? 0 : 1;
+            btnGfx.textContent = fancyShadows === 1 ? 'FANCY' : 'FAST';
+            showToast(fancyShadows === 1 ? 'Sharp Shadows ON' : 'Fast Battery Mode');
+        });
 
         function renderBlockIconToCanvas(targetCanvas, blockId) {
             const ctx = targetCanvas.getContext('2d');
@@ -2582,7 +2649,7 @@
                 showToast('Bedrock is unbreakable');
                 return;
             }
-            spawnBlockParticles(hit.bx, hit.by, hit.bz, hit.id, 16);
+            spawnBlockParticles(hit.bx, hit.by, hit.bz, hit.id, 14);
             setBlockWorld(hit.bx, hit.by, hit.bz, BLOCKS.AIR, 0, true);
             wakeWaterAround(hit.bx, hit.by, hit.bz);
 
@@ -3076,19 +3143,17 @@
         }
 
         function bindVertexAttributes() {
-            const stride = 9 * 4;
+            const stride = VERTEX_FLOATS * 4;
             gl.enableVertexAttribArray(loc.aPos);
             gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, stride, 0);
             gl.enableVertexAttribArray(loc.aUV);
             gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, stride, 3 * 4);
-            gl.enableVertexAttribArray(loc.aNormal);
-            gl.vertexAttribPointer(loc.aNormal, 3, gl.FLOAT, false, stride, 5 * 4);
-            gl.enableVertexAttribArray(loc.aAO);
-            gl.vertexAttribPointer(loc.aAO, 1, gl.FLOAT, false, stride, 8 * 4);
+            gl.enableVertexAttribArray(loc.aShadeData);
+            gl.vertexAttribPointer(loc.aShadeData, 1, gl.FLOAT, false, stride, 5 * 4);
         }
 
         // ==========================================
-        // 14. MAIN 60 FPS RENDER LOOP & STARTUP
+        // 14. MAIN 60 FPS RENDER LOOP (EARLY-Z TERRAIN FIRST, SKY LAST)
         // ==========================================
         const fpsLabel = document.getElementById('fps-label');
         const btnTime = document.getElementById('btn-time');
@@ -3149,28 +3214,13 @@
 
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-            // Pass 1: Sky Dome
-            gl.disable(gl.DEPTH_TEST);
-            gl.depthMask(false);
-            gl.useProgram(skyProg);
-            gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
-            gl.enableVertexAttribArray(skyLoc.aQuad);
-            gl.vertexAttribPointer(skyLoc.aQuad, 2, gl.FLOAT, false, 0, 0);
-            gl.uniform3fv(skyLoc.uCamForward, camForward);
-            gl.uniform3f(skyLoc.uCamRight, rx, ry, rz);
-            gl.uniform3f(skyLoc.uCamUp, ux, uy, uz);
-            gl.uniform1f(skyLoc.uTanHalfFov, Math.tan(fovRad * 0.5));
-            gl.uniform3fv(skyLoc.uSunOrbDir, cel.sunOrbDir);
-            gl.uniform3fv(skyLoc.uSkyTop, cel.skyTop);
-            gl.uniform3fv(skyLoc.uSkyHorizon, cel.skyHorizon);
-            gl.uniform3fv(skyLoc.uSunsetTint, cel.sunsetTint);
-            gl.uniform1f(skyLoc.uStarAlpha, cel.starAlpha);
-            gl.uniform1f(skyLoc.uTime, now * 0.001);
-            gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-            // Pass 2: Frustum-Culled 3x3 Voxel Chunks
+            // Pass 1: Frustum-Culled & Backface-Culled 3x3 Voxel Terrain (Populates Z-Buffer First)
             gl.enable(gl.DEPTH_TEST);
+            gl.depthFunc(gl.LESS);
             gl.depthMask(true);
+            gl.enable(gl.CULL_FACE);
+            gl.cullFace(gl.BACK);
+            gl.frontFace(gl.CCW);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -3184,6 +3234,7 @@
             gl.uniform1f(loc.uShadowMult, cel.shadowMult);
             gl.uniform3fv(loc.uFogColor, cel.skyHorizon);
             gl.uniform3fv(loc.uEyePos, eyePos);
+            gl.uniform1i(loc.uFancyShadows, fancyShadows);
             gl.uniform1i(loc.uOreLightCount, activeOreLightCount);
             gl.uniform4fv(loc.uOreLights, oreLightPosArr);
             gl.uniform4fv(loc.uOreColors, oreLightColArr);
@@ -3205,8 +3256,30 @@
                 }
             }
 
-            // Pass 3: Single-Batch 3D Block-Break Particles
+            // Pass 2: Single-Batch 3D Block-Break Particles
             updateAndRenderParticles(dt);
+
+            // Pass 3: Sky Dome Drawn LAST with gl.LEQUAL so Hardware Early-Z Skips Covered Terrain Pixels
+            gl.disable(gl.CULL_FACE);
+            gl.depthFunc(gl.LEQUAL);
+            gl.depthMask(false);
+            gl.useProgram(skyProg);
+            gl.bindBuffer(gl.ARRAY_BUFFER, skyQuadBuf);
+            gl.enableVertexAttribArray(skyLoc.aQuad);
+            gl.vertexAttribPointer(skyLoc.aQuad, 2, gl.FLOAT, false, 0, 0);
+            gl.uniform3fv(skyLoc.uCamForward, camForward);
+            gl.uniform3f(skyLoc.uCamRight, rx, ry, rz);
+            gl.uniform3f(skyLoc.uCamUp, ux, uy, uz);
+            gl.uniform1f(skyLoc.uTanHalfFov, Math.tan(fovRad * 0.5));
+            gl.uniform3fv(skyLoc.uSunOrbDir, cel.sunOrbDir);
+            gl.uniform3fv(skyLoc.uSkyTop, cel.skyTop);
+            gl.uniform3fv(skyLoc.uSkyHorizon, cel.skyHorizon);
+            gl.uniform3fv(skyLoc.uSunsetTint, cel.sunsetTint);
+            gl.uniform1f(skyLoc.uStarAlpha, cel.starAlpha);
+            gl.uniform1f(skyLoc.uTime, now * 0.001);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+            gl.depthMask(true);
+            gl.depthFunc(gl.LESS);
 
             requestAnimationFrame(renderLoop);
         }
